@@ -7,6 +7,7 @@
     'required' => false,
     'placeholder' => null,
     'wrapperClass' => '',
+    'floating' => false,
 ])
 
 @php
@@ -23,36 +24,68 @@
     $selected = $selected instanceof \BackedEnum ? $selected->value : $selected;
 @endphp
 
-<div class="field {{ $hasError ? 'field--invalid' : '' }} {{ $wrapperClass }}">
-    <label class="field__label" for="{{ $name }}">
-        {{ $label }}
-        @unless ($required)
-            <span class="field__optional">optional</span>
-        @endunless
-    </label>
+<div class="field {{ $floating ? 'field--float field--float-select' : '' }} {{ $hasError ? 'field--invalid' : '' }} {{ $wrapperClass }}">
+    @if ($floating)
+        <div class="field__float">
+            <div class="field__select">
+                <select
+                    class="field__control select"
+                    id="{{ $name }}"
+                    name="{{ $name }}"
+                    @if ($required) required @endif
+                    @if ($hasError) aria-invalid="true" @endif
+                    @if (filled($describedBy)) aria-describedby="{{ $describedBy }}" @endif
+                    {{ $attributes }}
+                >
+                    @if (filled($placeholder))
+                        <option value="">{{ $placeholder }}</option>
+                    @endif
 
-    <div class="field__select">
-        <select
-            class="field__control field__control--select"
-            id="{{ $name }}"
-            name="{{ $name }}"
-            @if ($required) required @endif
-            @if ($hasError) aria-invalid="true" @endif
-            @if (filled($describedBy)) aria-describedby="{{ $describedBy }}" @endif
-            {{ $attributes }}
-        >
-            @if (filled($placeholder))
-                <option value="">{{ $placeholder }}</option>
-            @endif
+                    @foreach ($options as $optionValue => $optionLabel)
+                        <option value="{{ $optionValue }}" @selected((string) $selected === (string) $optionValue)>
+                            {{ $optionLabel }}
+                        </option>
+                    @endforeach
+                </select>
+            </div>
 
-            @foreach ($options as $optionValue => $optionLabel)
-                <option value="{{ $optionValue }}" @selected((string) $selected === (string) $optionValue)>
-                    {{ $optionLabel }}
-                </option>
-            @endforeach
-        </select>
-        <x-icon name="chevron-right" class="field__select-icon" />
-    </div>
+            <label class="field__label field__label--float" for="{{ $name }}">
+                {{ $label }}
+                @unless ($required)
+                    <span class="field__optional">optional</span>
+                @endunless
+            </label>
+        </div>
+    @else
+        <label class="field__label" for="{{ $name }}">
+            {{ $label }}
+            @unless ($required)
+                <span class="field__optional">optional</span>
+            @endunless
+        </label>
+
+        <div class="field__select">
+            <select
+                class="field__control select"
+                id="{{ $name }}"
+                name="{{ $name }}"
+                @if ($required) required @endif
+                @if ($hasError) aria-invalid="true" @endif
+                @if (filled($describedBy)) aria-describedby="{{ $describedBy }}" @endif
+                {{ $attributes }}
+            >
+                @if (filled($placeholder))
+                    <option value="">{{ $placeholder }}</option>
+                @endif
+
+                @foreach ($options as $optionValue => $optionLabel)
+                    <option value="{{ $optionValue }}" @selected((string) $selected === (string) $optionValue)>
+                        {{ $optionLabel }}
+                    </option>
+                @endforeach
+            </select>
+        </div>
+    @endif
 
     @if (filled($hint))
         <p class="field__hint" id="{{ $name }}-hint">{{ $hint }}</p>

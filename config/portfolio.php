@@ -25,20 +25,28 @@ return [
         'hero_lead' => 'I build and maintain complete web applications: clean, responsive interfaces on the front '
             .'end, and Laravel-powered logic, validation and database features behind them.',
 
+        // The two hero calls to action. Targets are resolved by
+        // App\Support\PortfolioContent so they always point at a real route
+        // or an existing home-page section.
+        'hero_primary_label' => 'View projects',
+        'hero_primary_target' => 'projects',
+        'hero_secondary_label' => 'Get in touch',
+        'hero_secondary_target' => 'contact',
+
         'availability' => env('PORTFOLIO_AVAILABILITY', 'Available for new projects'),
 
-        'email' => env('PORTFOLIO_EMAIL'),
+        // Keep the published address in sync with the contact form when the
+        // optional public-email environment value is present but blank.
+        'email' => env('PORTFOLIO_EMAIL') ?: env('CONTACT_NOTIFICATION_EMAIL') ?: 'rasheedsubhan29@gmail.com',
         'phone' => env('PORTFOLIO_PHONE'),
+        // The public footer WhatsApp number. Falls back to the phone number
+        // when no dedicated WhatsApp value has been saved.
+        'whatsapp' => env('PORTFOLIO_WHATSAPP', env('PORTFOLIO_PHONE')),
         'location' => env('PORTFOLIO_LOCATION'),
 
-        // Replace public/images/profile/profile-placeholder.svg with your own
-        // photo, then point this at the new file (for example
-        // "images/profile/subhan.jpg").
-        //
-        // This is the fallback. The dashboard (/admin/profile) can upload a
-        // picture of its own, and that one is shown instead while it exists.
+        // The dashboard upload takes priority; otherwise use the shipped placeholder.
         'photo' => env('PORTFOLIO_PHOTO', 'images/profile/profile-placeholder.svg'),
-        'photo_alt' => 'Portrait of Subhan, full-stack developer',
+        'photo_alt' => 'Profile photo placeholder for Subhan',
 
         // Shown on the About page. Keep these honest and editable.
         'experience' => [
@@ -59,11 +67,12 @@ return [
     |--------------------------------------------------------------------------
     */
     'navigation' => [
-        ['route' => 'home', 'label' => 'Home'],
-        ['route' => 'about', 'label' => 'About'],
-        ['route' => 'skills', 'label' => 'Skills'],
-        ['route' => 'projects.index', 'label' => 'Projects'],
-        ['route' => 'contact', 'label' => 'Contact'],
+        ['route' => 'home', 'section' => 'home', 'label' => 'Home'],
+        ['route' => 'about', 'section' => 'about', 'label' => 'About'],
+        ['route' => 'skills', 'section' => 'skills', 'label' => 'Skills'],
+        ['route' => 'about', 'section' => 'experience', 'label' => 'Experience'],
+        ['route' => 'projects.index', 'section' => 'projects', 'label' => 'Projects'],
+        ['route' => 'contact', 'section' => 'contact', 'label' => 'Contact'],
     ],
 
     /*
@@ -71,7 +80,7 @@ return [
     | Technologies (hero chips and the moving ticker)
     |--------------------------------------------------------------------------
     */
-    'technologies' => ['HTML', 'CSS', 'JavaScript', 'PHP', 'Laravel', 'MySQL', 'Redis'],
+    'technologies' => ['HTML', 'CSS', 'JavaScript', 'PHP', 'Laravel', 'MySQL', 'Redis', 'Git', 'GitHub', 'VS Code', 'AI tools'],
 
     /*
     |--------------------------------------------------------------------------
@@ -89,41 +98,181 @@ return [
                 ['name' => 'HTML', 'description' => 'Semantic, accessible page structure and forms.'],
                 ['name' => 'CSS', 'description' => 'Flexbox, Grid, design tokens, transitions and keyframe animation.'],
                 ['name' => 'JavaScript', 'description' => 'Vanilla JS for interactive UI, DOM behaviour and fetch requests.'],
-                ['name' => 'Responsive design', 'description' => 'Mobile-first layouts that hold up from small phones to wide desktops.'],
-                ['name' => 'UI implementation', 'description' => 'Turning a design into a consistent, carefully spaced interface.'],
+                ['name' => 'Responsive Design', 'description' => 'Mobile-first layouts that hold up from small phones to wide desktops.'],
+                ['name' => 'UI Implementation', 'description' => 'Turning a design into a consistent, carefully spaced interface.'],
             ],
         ],
         [
             'key' => 'backend',
             'title' => 'Backend',
             'icon' => 'server',
-            'summary' => 'Server-side application logic, validation and data handling.',
+            'summary' => 'Server-side application logic, validation and the data behind it.',
             'items' => [
                 ['name' => 'PHP', 'description' => 'Server-side logic, form handling and clear separation of concerns.'],
                 ['name' => 'Laravel', 'description' => 'Routing, controllers, Blade views, Eloquent models, validation and migrations.'],
-                ['name' => 'Backend functionality', 'description' => 'Form processing, validation, authentication flows and CRUD features.'],
-                ['name' => 'Database integration', 'description' => 'Connecting applications to relational data with Eloquent and the query builder.'],
-            ],
-        ],
-        [
-            'key' => 'data',
-            'title' => 'Databases & supporting technology',
-            'icon' => 'database',
-            'summary' => 'Storing, querying and serving application data.',
-            'items' => [
                 ['name' => 'MySQL', 'description' => 'Relational schema design, relationships, queries and indexes.'],
+                ['name' => 'Database Integration', 'description' => 'Connecting applications to relational data with Eloquent and the query builder.'],
                 ['name' => 'Redis', 'description' => 'Caching and lightweight key-value storage for faster responses.'],
             ],
         ],
         [
             'key' => 'tools',
-            'title' => 'Development tools',
+            'title' => 'Tools',
             'icon' => 'terminal',
-            'summary' => 'The environment I write and debug code in.',
+            'summary' => 'The environment I write, version and debug code in.',
             'items' => [
-                ['name' => 'Visual Studio Code', 'description' => 'My day-to-day editor, set up for PHP, Laravel and front-end work.'],
+                ['name' => 'VS Code', 'description' => 'Visual Studio Code, set up for PHP, Laravel and front-end work.'],
+                ['name' => 'AI Tools', 'description' => 'Using AI assistants carefully for research, debugging and faster iteration.'],
+                ['name' => 'Git', 'description' => 'Version control, branching and keeping a clear history of changes.'],
+                ['name' => 'GitHub', 'description' => 'Remote repositories, pull requests and project collaboration.'],
             ],
         ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Experience timeline
+    |--------------------------------------------------------------------------
+    | The starting entries for the homepage and About page. They are copied
+    | into the experiences table by PortfolioContentSeeder and are only used as
+    | a fallback before that has run.
+    */
+    'experience_items' => [
+        [
+            'step' => 'Learning',
+            'title' => 'Around two years of study and practice',
+            'company' => null,
+            'description' => 'I started with HTML and CSS, moved on to JavaScript, and then into PHP and Laravel. '
+                .'Along the way I learned what separates a page that merely looks right from one that survives being '
+                .'changed: consistent naming, reusable components, and CSS built from a small set of design tokens '
+                .'instead of scattered one-off values.',
+            'start_date' => null,
+            'end_date' => null,
+            'is_current' => false,
+        ],
+        [
+            'step' => 'Practical experience',
+            'title' => 'Around six months of hands-on development',
+            'company' => null,
+            'description' => "Lately I've been building rather than following tutorials: writing routes, controllers "
+                .'and migrations, connecting forms to a database, debugging queries, and turning designs into '
+                .'responsive interfaces that hold up across screen sizes.',
+            'start_date' => null,
+            'end_date' => null,
+            'is_current' => false,
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Editable page content
+    |--------------------------------------------------------------------------
+    | Long-form page copy lives in the settings table once the dashboard has
+    | saved it. These arrays are the defaults and seed values, so the public
+    | pages render the same honest copy before the CMS is used.
+    */
+    'content' => [
+
+        'about' => [
+            'eyebrow' => 'About',
+            'index' => '02',
+            'title' => 'I build web applications from the interface down to the database.',
+            'lead' => "I'm a full-stack developer. Around two years of learning and roughly six months of practical work have taken me from static pages to complete Laravel applications.",
+            'meta' => '',
+
+            'story_eyebrow' => 'Who I am',
+            'story_title' => 'A developer who likes the whole request',
+            'story_paragraphs' => [
+                'I work with HTML, CSS, JavaScript, PHP and Laravel. What I enjoy most is the point where a careful interface meets a well-structured backend: a form that validates properly, a query that returns exactly what the page needs, and a layout that still reads well on a small phone.',
+                'Most of my time goes into frontend implementation and Laravel development. I build responsive layouts with CSS Grid and Flexbox, keep markup semantic, and add JavaScript for the interactions that genuinely need it rather than for everything.',
+                "I'm still early in my career and I'd rather say that plainly than inflate it. What I bring is a solid hold on the fundamentals, a habit of reading documentation properly, and a real willingness to keep learning.",
+            ],
+            'facts' => [
+                ['label' => 'Focus', 'value' => 'Full-stack web development'],
+                ['label' => 'Frontend', 'value' => 'HTML, CSS, JavaScript, responsive UI'],
+                ['label' => 'Backend', 'value' => 'PHP, Laravel, MySQL, Redis'],
+                ['label' => 'Editor', 'value' => 'VS Code'],
+            ],
+            'education' => '',
+            'courses' => [],
+
+            'journey_eyebrow' => 'My journey',
+            'journey_title' => 'Two years of learning, six months of building',
+            'journey_lead' => 'No employer history to pad this out — just the two stages that got me here.',
+            'journey_link_label' => "See what I've built",
+
+            'principles_eyebrow' => 'How I work',
+            'principles_title' => 'Principles I try to code by',
+            'principles_lead' => 'Nothing revolutionary — just the habits that keep a codebase understandable six months later.',
+            'principles' => [
+                ['title' => 'Readable over clever', 'text' => 'Code is read far more often than it is written. I favour clear names, small methods and predictable structure over shortcuts that only make sense to the person who wrote them.'],
+                ['title' => 'Semantic, accessible markup', 'text' => 'Headings in order, labels tied to their inputs, meaningful alt text, and focus states a keyboard user can actually see. Accessibility is part of building the interface, not a later pass.'],
+                ['title' => 'Small, reusable pieces', 'text' => 'Blade components for anything that repeats, design tokens instead of scattered colour values, and JavaScript split into focused modules rather than one long file.'],
+                ['title' => 'Validate on the server', 'text' => 'Every form is validated where it counts, with sensible length limits, escaped output and CSRF protection on anything that changes state. Client-side help is a convenience, never the safeguard.'],
+                ['title' => 'Boring, dependable choices', 'text' => 'I would rather use what the framework already provides than pull in another package, and rather solve the problem in front of me than guess at one that has not arrived yet.'],
+                ['title' => 'Finish the details', 'text' => 'Responsive behaviour, empty states, loading and error messages, and a contact form that actually saves the message — the unglamorous parts are usually what makes a project feel finished.'],
+            ],
+
+            'focus_eyebrow' => 'Currently',
+            'focus_title' => "Where I'm heading next",
+            'focus_lead' => "The areas I'm actively working on rather than claiming to have mastered.",
+            'focus_items' => [
+                'Going deeper into Laravel: automated tests with PHPUnit, queues, scheduled tasks and caching strategy.',
+                'Sharpening database skills — query optimisation, indexing and schema design in MySQL.',
+                'Keeping the front end current: CSS custom properties, modern layout, and accessible interaction patterns.',
+                'Writing more code in public and finishing projects end to end instead of leaving them at prototype stage.',
+            ],
+
+            'cta_title' => 'Want to know more?',
+            'cta_lead' => 'The skills page covers exactly what I work with, and the contact form goes straight to my inbox.',
+
+            // Homepage "About" preview, kept separate so the shorter copy can
+            // stay short without changing the full About page story.
+            'preview_eyebrow' => 'About',
+            'preview_title' => 'I build the interface <em>and</em> the application behind it.',
+            'preview_paragraphs' => [
+                'I work with HTML, CSS, JavaScript, PHP and Laravel. What I enjoy most is the point where a careful interface meets a well-structured backend — a form that validates properly, a query that returns exactly what the page needs, and a layout that still reads well on a small phone.',
+                "I'm still early in my career and I'd rather say that plainly than inflate it. What I bring is a solid hold on the fundamentals, a habit of reading documentation properly, and a real willingness to keep learning.",
+            ],
+            'preview_stats' => [
+                ['value' => '02', 'label' => 'Learning & practice', 'suffix' => 'years'],
+                ['value' => '06', 'label' => 'Hands-on building', 'suffix' => 'months'],
+            ],
+            'preview_journey_label' => 'Read the journey',
+            'preview_contact_label' => 'Start a conversation',
+        ],
+
+        'contact' => [
+            'eyebrow' => 'Contact',
+            'index' => '06',
+            'title' => "Tell me what you're building",
+            'lead' => "Share a little about the project and I'll reply with an honest answer about whether I'm the right fit.",
+            'meta' => 'I usually reply within one to two working days.',
+
+            'channels_eyebrow' => 'Direct',
+            'channels_title' => 'How to reach me',
+            'hints_title' => 'Helpful to include',
+            'hints_items' => [
+                'What the application needs to do.',
+                'Whether a design or brand already exists.',
+                "Any deadline you're working towards.",
+                'Your rough budget range, if you have one.',
+            ],
+
+            'form_eyebrow' => 'Project enquiry',
+            'form_title' => 'Tell me about it',
+            'form_lead' => 'A few sentences is enough. I read every message myself and reply to the ones where I can genuinely help.',
+
+            // The homepage uses a shorter, more conversational version of the
+            // same contact content.
+            'home_eyebrow' => 'Contact',
+            'home_title' => "Let's build something <em>worth using</em>.",
+            'home_lead' => "Share a little about the project and I'll reply with an honest answer about whether I'm the right fit.",
+            'home_form_eyebrow' => 'Project enquiry',
+            'home_form_title' => 'Tell me about it',
+            'home_form_lead' => 'A few sentences is enough. I read every message myself and reply to the ones where I can genuinely help.',
+        ],
+
     ],
 
     /*

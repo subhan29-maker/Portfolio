@@ -1,0 +1,81 @@
+/* Global Warp Field — one fixed renderer shared by every public page. */
+
+.warp-field {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    display: block;
+    overflow: hidden;
+    pointer-events: none;
+    opacity: 0.46;
+    mix-blend-mode: screen;
+    mask-image: radial-gradient(ellipse 118% 96% at 72% 26%, #000 6%, rgba(0, 0, 0, 0.45) 46%, transparent 82%);
+    -webkit-mask-image: radial-gradient(ellipse 118% 96% at 72% 26%, #000 6%, rgba(0, 0, 0, 0.45) 46%, transparent 82%);
+}
+
+.warp-field canvas {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+/* Static atmosphere while the module loads, and the permanent fallback for
+   reduced-motion, missing WebGL or a failed import. */
+.warp-field::before,
+.warp-field::after {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    content: "";
+}
+
+.warp-field::before {
+    background:
+        radial-gradient(ellipse at 74% 30%, color-mix(in srgb, var(--iris) 20%, transparent), transparent 46%),
+        radial-gradient(ellipse at 68% 44%, color-mix(in srgb, var(--acid) 10%, transparent), transparent 60%),
+        repeating-linear-gradient(166deg, transparent 0 74px, color-mix(in srgb, var(--cyan) 12%, transparent) 75px 76px, transparent 77px 148px);
+    opacity: 0.9;
+}
+
+.warp-field::after {
+    inset: -10% -18%;
+    background: radial-gradient(ellipse at 50% 50%, color-mix(in srgb, var(--paper) 6%, transparent), transparent 64%);
+    animation: warp-field-breathe 9s ease-in-out infinite alternate;
+}
+
+.warp-field.is-ready::before,
+.warp-field.is-ready::after {
+    display: none;
+}
+
+@keyframes warp-field-breathe {
+    from { opacity: 0.34; transform: translate3d(-1.5%, 0, 0) scale(0.98); }
+    to { opacity: 0.72; transform: translate3d(1.5%, -1%, 0) scale(1.03); }
+}
+
+@media (max-width: 900px) {
+    .warp-field {
+        opacity: 0.36;
+    }
+}
+
+@media (max-width: 700px) {
+    .warp-field {
+        opacity: 0.28;
+        mask-image: radial-gradient(ellipse 130% 90% at 70% 25%, #000 4%, transparent 78%);
+        -webkit-mask-image: radial-gradient(ellipse 130% 90% at 70% 25%, #000 4%, transparent 78%);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .warp-field {
+        opacity: 0.28;
+    }
+
+    .warp-field::after {
+        animation: none;
+    }
+}

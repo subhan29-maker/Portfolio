@@ -34,6 +34,17 @@ class Setting extends Model
     }
 
     /**
+     * Whether a key has been written at all, even with an empty value.
+     *
+     * This is how callers tell "never saved, use the configured default"
+     * apart from "saved as empty on purpose".
+     */
+    public static function has(string $key): bool
+    {
+        return static::query()->where('key', $key)->exists();
+    }
+
+    /**
      * Store a value (or clear it when null) in a single query.
      */
     public static function put(string $key, ?string $value): void

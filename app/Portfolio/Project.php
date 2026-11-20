@@ -2,6 +2,8 @@
 
 namespace App\Portfolio;
 
+use Illuminate\Support\Carbon;
+
 /**
  * A single portfolio project, as the public pages read it.
  *
@@ -36,6 +38,7 @@ final readonly class Project
         public ?string $year,
         public ?string $role,
         public bool $isDemo,
+        public ?string $updatedAt = null,
     ) {}
 
     /**
@@ -62,6 +65,9 @@ final readonly class Project
             year: filled($data['year'] ?? null) ? (string) $data['year'] : null,
             role: filled($data['role'] ?? null) ? (string) $data['role'] : null,
             isDemo: (bool) ($data['is_demo'] ?? false),
+            updatedAt: filled($data['updated_at'] ?? null)
+                ? Carbon::parse($data['updated_at'])->toAtomString()
+                : null,
         );
     }
 

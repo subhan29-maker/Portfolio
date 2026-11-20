@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\ProjectStatus;
+use App\Portfolio\ProjectRepository;
 use Database\Factories\ProjectFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -76,6 +77,9 @@ class Project extends Model
                 $project->published_at = now();
             }
         });
+
+        static::saved(fn () => app(ProjectRepository::class)->flush());
+        static::deleted(fn () => app(ProjectRepository::class)->flush());
     }
 
     /**

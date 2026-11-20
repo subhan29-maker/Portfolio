@@ -31,7 +31,7 @@
             </tr>
             <tr>
                 <th style="text-align:left;padding:8px 0;color:#64748b;font-weight:600;">Budget</th>
-                <td style="padding:8px 0;">{{ $contactMessage->budget?->label() ?? '—' }}</td>
+                <td style="padding:8px 0;">{{ $contactMessage->budgetLabel() ?? '—' }}</td>
             </tr>
         </table>
 

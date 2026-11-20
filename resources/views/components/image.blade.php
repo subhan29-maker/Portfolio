@@ -4,15 +4,10 @@
     'fallback' => 'images/placeholder.svg',
     'loading' => 'lazy',
     'priority' => false,
+    'cutout' => false,
 ])
 
 @php
-    /**
-     * Resolve a public image path to a URL.
-     *
-     * Missing files fall back to a generated placeholder, so replacing or
-     * renaming a screenshot can never render a broken image.
-     */
     /**
      * Resolve a public image path to a URL.
      *
@@ -53,5 +48,6 @@
     loading="{{ $priority ? 'eager' : $loading }}"
     decoding="{{ $priority ? 'sync' : 'async' }}"
     @if ($priority) fetchpriority="high" @endif
-    {{ $attributes->merge(['class' => 'media__image']) }}
+    @if ($cutout) data-cutout="true" @endif
+    {{ $attributes->merge(['class' => 'media__image'.($cutout ? ' media__image--cutout' : '')]) }}
 >

@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Portfolio\ProjectRepository;
+use App\Support\PortfolioContent;
 use App\Support\PortfolioSettings;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -21,6 +22,7 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->singleton(ProjectRepository::class);
         $this->app->singleton(PortfolioSettings::class);
+        $this->app->singleton(PortfolioContent::class);
     }
 
     /**
@@ -53,14 +55,56 @@ class AppServiceProvider extends ServiceProvider
      */
     private function shareProfileWithViews(): void
     {
-        $navigation = (array) config('portfolio.navigation', []);
         $technologies = (array) config('portfolio.technologies', []);
 
         View::composer('*', fn ($view) => $view->with([
             'profile' => $this->profileForRequest(),
-            'navigation' => $navigation,
             'technologies' => $technologies,
+            ...$this->contentForRequest(),
         ]));
+    }
+
+    /**
+     * The editable public content, resolved once per request so a page with
+     * many components does not repeat the same queries.
+     *
+     * @return array<string, mixed>
+     */
+    private function contentForRequest(): array
+    {
+        $attributes = request()->attributes;
+
+        if (! $attributes->has('portfolio.content')) {
+            $attributes->set('portfolio.content', $this->portfolioContent());
+        }
+
+        return $attributes->get('portfolio.content');
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function portfolioContent(): array
+    {
+        try {
+            $content = app(PortfolioContent::class);
+
+            return [
+                'navigation' => $content->navigation(),
+                'skillGroups' => $content->skillGroups(),
+                'experiences' => $content->experiences(),
+                'aboutContent' => $content->about(),
+                'contactContent' => $content->contact(),
+            ];
+        } catch (Throwable) {
+            return [
+                'navigation' => (array) config('portfolio.navigation', []),
+                'skillGroups' => (array) config('portfolio.skills', []),
+                'experiences' => (array) config('portfolio.experience_items', []),
+                'aboutContent' => (array) config('portfolio.content.about', []),
+                'contactContent' => (array) config('portfolio.content.contact', []),
+            ];
+        }
     }
 
     /**

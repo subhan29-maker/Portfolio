@@ -1,0 +1,92 @@
+/* ==========================================================================
+   SUBHAN — Midnight Atelier
+   Design tokens. One source of truth for colour, type, motion and space.
+   ========================================================================== */
+
+:root {
+    /* Typography */
+    --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+    --font-body: "Manrope", "Segoe UI", system-ui, -apple-system, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+    --font-serif: "Instrument Serif", Georgia, "Times New Roman", serif;
+
+    /* Colour — deep midnight with electric chartreuse and a warm coral */
+    --ink: #05060a;
+    --ink-raise: #0a0c13;
+    --ink-soft: #0e111b;
+    --ink-lift: #131725;
+    --surface: rgba(17, 21, 34, 0.62);
+    --surface-solid: #10131e;
+    --surface-strong: rgba(24, 29, 46, 0.86);
+    --line: rgba(226, 231, 255, 0.09);
+    --line-strong: rgba(226, 231, 255, 0.18);
+    --line-bright: rgba(226, 231, 255, 0.32);
+
+    --paper: #f4f2ea;
+    --paper-dim: #d8d5ca;
+    --muted: #9299ad;
+    --muted-2: #6c7488;
+
+    --acid: #c8f45a;
+    --acid-soft: rgba(200, 244, 90, 0.14);
+    --coral: #ff8f6b;
+    --coral-soft: rgba(255, 143, 107, 0.14);
+    --iris: #8a8bff;
+    --iris-soft: rgba(138, 139, 255, 0.16);
+    --cyan: #7fe3e8;
+
+    /* Gradients */
+    --gradient-acid: linear-gradient(120deg, #c8f45a 0%, #e8ffb0 42%, #7fe3e8 100%);
+    --gradient-warm: linear-gradient(120deg, #ff8f6b 0%, #ffc9a8 50%, #c8f45a 100%);
+    --gradient-ink: linear-gradient(180deg, rgba(5, 6, 10, 0) 0%, #05060a 88%);
+
+    /* Shape and depth */
+    --r-xs: 8px;
+    --r-sm: 12px;
+    --r-md: 20px;
+    --r-lg: 32px;
+    --r-xl: 48px;
+    --r-pill: 999px;
+    --shadow-soft: 0 24px 60px -32px rgba(0, 0, 0, 0.8);
+    --shadow-deep: 0 60px 140px -60px rgba(0, 0, 0, 0.95);
+    --glow-acid: 0 0 90px -20px rgba(200, 244, 90, 0.35);
+
+    /* Type scale */
+    --step--2: clamp(0.66rem, 0.63rem + 0.12vw, 0.72rem);
+    --step--1: clamp(0.78rem, 0.74rem + 0.16vw, 0.86rem);
+    --step-0: clamp(0.98rem, 0.94rem + 0.2vw, 1.06rem);
+    --step-1: clamp(1.12rem, 1.02rem + 0.45vw, 1.35rem);
+    --step-2: clamp(1.4rem, 1.18rem + 1vw, 2rem);
+    --step-3: clamp(1.9rem, 1.44rem + 2vw, 3.15rem);
+    --step-4: clamp(2.5rem, 1.55rem + 4vw, 5.4rem);
+    --step-5: clamp(3.2rem, 1.4rem + 7.6vw, 9rem);
+    --step-mega: clamp(4.6rem, 1rem + 16vw, 16rem);
+
+    /* Space and layout */
+    --shell: 1380px;
+    --gutter: clamp(20px, 4.2vw, 64px);
+    --section-y: clamp(88px, 11vw, 168px);
+    --header-h: 82px;
+
+    /* Motion */
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-in-out: cubic-bezier(0.76, 0, 0.24, 1);
+    --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+    --z-bg: -1;
+    --z-base: 1;
+    --z-nav: 90;
+    --z-menu: 95;
+    --z-cursor: 300;
+    --z-loader: 400;
+
+    color-scheme: dark;
+}
+
+@media (max-width: 767px) {
+    :root {
+        --header-h: 68px;
+        --r-lg: 24px;
+        --r-xl: 30px;
+    }
+}

@@ -1,86 +1,192 @@
 /**
- * Marks scroll-reveal elements as visible when they enter the viewport.
+ * Scroll reveals and progressive text typography.
  *
- * Uses IntersectionObserver rather than a scroll listener, reveals each element
- * once, and applies any stagger from data-reveal-delay. Elements already in view
- * on load reveal immediately.
+ * Headings opt in with `data-split`; supporting paragraphs opt in with
+ * `data-text-reveal`. Words are grouped by their rendered line so a heading or
+ * paragraph rises/brightens line by line instead of appearing as one block.
  *
- * Lifecycle of a reveal:
- *  1. CSS declares a hidden start state for [data-reveal] (no transitions).
- *  2. This module attaches the transition inline and pushes the final values
- *     inline — the animation runs.
- *  3. After it finishes, every inline style is removed AND the data-reveal
- *     attribute is dropped, handing the element completely back to its own
- *     component rules.
- *
- * Why the choreography: a transition list or target transform declared in CSS
- * for [data-reveal] would outlive the reveal and override the component's own
- * hover transition/transform by cascade order (e.g. .skill-panel:hover would
- * never move). Inline styles beat both, and removing them — together with the
- * attribute the hidden state hangs on — leaves hover interactions untouched.
- *
- * It also settles .hero-anim elements after their CSS entrance finishes:
- * fill-mode animations hold onto `transform`, which would otherwise block
- * hover lifts on the hero's buttons and chips.
+ * The module is presentation only. Text is never hidden by JavaScript: if the
+ * bundle fails, the inline boot fallback exposes the page. Reduced-motion
+ * visitors get the final state immediately.
  */
 
-const REVEAL_TRANSITION = [
-    'opacity 0.85s var(--ease-out) var(--reveal-delay, 0ms)',
-    'transform 0.85s var(--ease-out) var(--reveal-delay, 0ms)',
-    'filter 0.85s var(--ease-out) var(--reveal-delay, 0ms)',
-].join(', ');
+const prefersReduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-export function initReveal() {
-    const root = document.documentElement;
-    const elements = Array.from(document.querySelectorAll('[data-reveal]'));
+const LINE_STEP = {
+    heading: 90,
+    text: 58,
+};
 
-    // Tells the inline boot timeout in the layout that the bundle is alive.
-    root.dataset.revealReady = 'true';
-
-    settleHeroEntrances();
-
-    if (elements.length === 0) {
+function splitWords(element, mode) {
+    if (element.dataset.splitReady === 'true') {
         return;
     }
 
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT, {
+        acceptNode(node) {
+            if (!node.nodeValue || !node.nodeValue.trim()) {
+                return NodeFilter.FILTER_REJECT;
+            }
 
-    const reveal = (element) => {
-        const delayValue = Number.parseInt(element.dataset.revealDelay ?? '0', 10);
-        const delay = Number.isFinite(delayValue) && delayValue > 0 ? delayValue : 0;
+            const parent = node.parentElement;
 
-        if (delay > 0) {
-            element.style.setProperty('--reveal-delay', `${delay}ms`);
+            if (!parent || parent.closest('.sr-only, [aria-hidden="true"], script, style')) {
+                return NodeFilter.FILTER_REJECT;
+            }
+
+            return NodeFilter.FILTER_ACCEPT;
+        },
+    });
+
+    const nodes = [];
+    let node = walker.nextNode();
+
+    while (node) {
+        nodes.push(node);
+        node = walker.nextNode();
+    }
+
+    nodes.forEach((textNode) => {
+        const fragment = document.createDocumentFragment();
+        const parts = textNode.nodeValue.split(/(\s+)/);
+
+        parts.forEach((part) => {
+            if (!part) {
+                return;
+            }
+
+            if (/^\s+$/.test(part)) {
+                fragment.appendChild(document.createTextNode(part));
+
+                return;
+            }
+
+            const outer = document.createElement('span');
+            outer.className = mode === 'text' ? 'split-word split-word--text' : 'split-word';
+
+            const inner = document.createElement('span');
+            inner.textContent = part;
+            outer.appendChild(inner);
+            fragment.appendChild(outer);
+        });
+
+        textNode.parentNode.replaceChild(fragment, textNode);
+    });
+
+    element.dataset.splitReady = 'true';
+}
+
+/**
+ * Assign the same delay to every word on the same visual line. This keeps
+ * inline formatting (links, emphasis) intact while still producing a
+ * line-by-line rise instead of a word-by-word ripple.
+ */
+function assignLineDelays(element, mode) {
+    const words = Array.from(element.querySelectorAll('.split-word'));
+
+    if (words.length === 0) {
+        return;
+    }
+
+    const lines = [];
+    const step = LINE_STEP[mode] ?? LINE_STEP.heading;
+    const tolerance = 4;
+
+    words.forEach((word) => {
+        const top = word.getBoundingClientRect().top;
+        let line = lines.findIndex((lineTop) => Math.abs(lineTop - top) <= tolerance);
+
+        if (line === -1) {
+            lines.push(top);
+            line = lines.length - 1;
         }
 
-        element.classList.add('is-revealed');
+        word.style.setProperty('--word-delay', `${line * step}ms`);
+    });
+}
 
-        // Reduced-motion visitors never get the hidden start state (it lives
-        // inside a no-preference media query): release immediately, animate
-        // never.
-        if (reduceMotion) {
-            release(element);
+function release(element) {
+    element.removeAttribute('data-reveal');
 
+    if (element.dataset.revealDelay) {
+        delete element.dataset.revealDelay;
+    }
+}
+
+export function initReveal() {
+    const root = document.documentElement;
+    const reduced = prefersReduced();
+    const elements = Array.from(
+        document.querySelectorAll('[data-reveal], [data-split], [data-text-reveal]'),
+    );
+    const splitElements = [];
+
+    const finish = () => {
+        root.dataset.revealReady = 'true';
+
+        // A slow loader can trip the early fallback before this module runs.
+        // Once the observer is live, drop the forced-visible state so the
+        // progressive reveals can do their job.
+        root.classList.remove('reveal-fallback', 'reveal-none');
+    };
+
+    if (elements.length === 0) {
+        finish();
+
+        return () => {};
+    }
+
+    if (reduced) {
+        elements.forEach((element) => element.classList.add('is-visible'));
+        finish();
+
+        return () => {};
+    }
+
+    elements.forEach((element) => {
+        const mode = element.hasAttribute('data-text-reveal')
+            ? 'text'
+            : (element.hasAttribute('data-split') ? 'heading' : null);
+
+        if (!mode) {
             return;
         }
 
-        element.style.transition = REVEAL_TRANSITION;
+        // Splitting changes the DOM tree, so keep a single stable label for
+        // assistive technology instead of letting it read word fragments.
+        if (mode === 'heading' && !element.hasAttribute('aria-label')) {
+            const label = element.textContent.replace(/\s+/g, ' ').trim();
 
-        // Final values. `transform: none` is the identity for every direction
-        // (up/left/right/scale all land on it).
-        element.style.opacity = '1';
-        element.style.transform = 'none';
-        element.style.filter = 'none';
+            if (label !== '') {
+                element.setAttribute('aria-label', label);
+            }
+        }
 
-        window.setTimeout(() => release(element), delay + 1000);
+        splitWords(element, mode);
+        assignLineDelays(element, mode);
+        splitElements.push({ element, mode });
+    });
+
+    const show = (element) => {
+        const delay = Number.parseInt(element.dataset.revealDelay ?? '0', 10);
+
+        if (Number.isFinite(delay) && delay > 0) {
+            element.style.setProperty('--reveal-delay', `${delay}ms`);
+        }
+
+        element.classList.add('is-visible');
+
+        window.setTimeout(() => {
+            element.style.removeProperty('--reveal-delay');
+            release(element);
+        }, delay + 2400);
     };
 
-    const supportsObserver = typeof IntersectionObserver === 'function';
+    if (typeof IntersectionObserver !== 'function') {
+        elements.forEach(show);
+        finish();
 
-    if (!supportsObserver || reduceMotion) {
-        elements.forEach(reveal);
-
-        return;
+        return () => {};
     }
 
     const observer = new IntersectionObserver(
@@ -90,60 +196,57 @@ export function initReveal() {
                     return;
                 }
 
-                reveal(entry.target);
+                show(entry.target);
                 observer.unobserve(entry.target);
             });
         },
         {
-            // Trigger slightly before the element is fully on screen.
-            rootMargin: '0px 0px -12% 0px',
+            rootMargin: '0px 0px -8% 0px',
             threshold: 0.08,
         },
     );
 
     elements.forEach((element) => observer.observe(element));
-}
+    finish();
 
-/**
- * Hands an element back to its component styles: clears the inline reveal
- * properties and drops the attribute the hidden start state hangs on. Done in
- * one synchronous block so the browser never paints an intermediate frame.
- */
-function release(element) {
-    element.style.removeProperty('--reveal-delay');
-    element.style.removeProperty('transition');
-    element.style.removeProperty('opacity');
-    element.style.removeProperty('transform');
-    element.style.removeProperty('filter');
-    element.removeAttribute('data-reveal');
-}
+    let resizeTimer = 0;
+    let cancelled = false;
 
-/**
- * Drops the fill-mode from finished hero entrance animations so the animated
- * element's transform is available again (see .hero-anim--done in CSS).
- */
-function settleHeroEntrances() {
-    const heroes = Array.from(document.querySelectorAll('.hero-anim'));
+    const onIntroDone = () => {
+        if (root.dataset.revealReady === 'true') {
+            root.classList.remove('reveal-fallback', 'reveal-none');
+        }
+    };
 
-    if (heroes.length === 0) {
-        return;
-    }
+    document.addEventListener('intro:done', onIntroDone);
 
-    heroes.forEach((element) => {
-        element.addEventListener('animationend', (event) => {
-            if (event.target !== element) {
-                return;
-            }
+    const recalculate = () => {
+        if (cancelled) {
+            return;
+        }
 
-            element.classList.add('hero-anim--done');
-        });
+        splitElements.forEach(({ element, mode }) => assignLineDelays(element, mode));
+    };
 
-        // Safety net: if animationend never arrives (element hidden mid-
-        // entrance, animation overridden elsewhere), settle it anyway so hover
-        // interactions are never locked out. The longest entrance finishes
-        // before 2s, so 3s is a safe margin.
-        window.setTimeout(() => {
-            element.classList.add('hero-anim--done');
-        }, 3000);
+    const onResize = () => {
+        window.clearTimeout(resizeTimer);
+        resizeTimer = window.setTimeout(recalculate, 120);
+    };
+
+    window.addEventListener('resize', onResize, { passive: true });
+
+    // Web fonts can change where a line breaks. Re-measure once they settle.
+    document.fonts?.ready?.then(() => {
+        if (!cancelled) {
+            recalculate();
+        }
     });
+
+    return () => {
+        cancelled = true;
+        window.clearTimeout(resizeTimer);
+        window.removeEventListener('resize', onResize);
+        document.removeEventListener('intro:done', onIntroDone);
+        observer.disconnect();
+    };
 }

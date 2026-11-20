@@ -36,4 +36,14 @@ class BudgetRangeTest extends TestCase
         $this->assertSame('Not sure yet', $options['not-sure']);
         $this->assertSame('Under $1,000', $options['under-1000']);
     }
+
+    public function test_label_for_keeps_known_labels_and_custom_text(): void
+    {
+        config(['portfolio.contact.currency' => '$']);
+
+        $this->assertSame(BudgetRange::Under1000->label(), BudgetRange::labelFor('under-1000'));
+        $this->assertSame('PKR 50,000 - 80,000', BudgetRange::labelFor('PKR 50,000 - 80,000'));
+        $this->assertNull(BudgetRange::labelFor(null));
+        $this->assertNull(BudgetRange::labelFor(''));
+    }
 }

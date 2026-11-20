@@ -5,6 +5,8 @@
     'required' => false,
     'accept' => 'image/*',
     'preview' => null,
+    'maxBytes' => null,
+    'maxLabel' => null,
 ])
 
 @php
@@ -35,6 +37,8 @@
         accept="{{ $accept }}"
         @if ($required) required @endif
         @if (filled($preview)) data-preview-target="{{ $preview }}" @endif
+        @if (filled($maxBytes)) data-max-bytes="{{ $maxBytes }}" @endif
+        @if (filled($maxLabel)) data-max-label="{{ $maxLabel }}" @endif
         @if ($hasError) aria-invalid="true" @endif
         @if (filled($describedBy)) aria-describedby="{{ $describedBy }}" @endif
         {{ $attributes }}

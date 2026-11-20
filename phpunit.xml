@@ -33,5 +33,7 @@
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
         <env name="PORTFOLIO_CRM_ENABLED" value="false"/>
+        <env name="PORTFOLIO_NOTIFY_EMAIL" value="" force="true"/>
+        <env name="CONTACT_NOTIFICATION_EMAIL" value="" force="true"/>
     </php>
 </phpunit>

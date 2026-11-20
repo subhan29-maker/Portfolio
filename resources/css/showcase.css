@@ -1,0 +1,770 @@
+/* ==========================================================================
+   Single-page additions: profile frame, capabilities, experience, worklist
+   and the home contact section. No section gets a background panel; the
+   animated environment stays visible behind the content.
+   ========================================================================== */
+
+/* ---------------------------------------------------------- Profile frame */
+.about-preview__frame {
+    border: 1px solid color-mix(in srgb, var(--paper) 20%, transparent);
+    border-radius: 34px 34px 18px 18px;
+    background:
+        radial-gradient(120% 80% at 50% 0%, color-mix(in srgb, var(--iris) 8%, transparent), transparent 62%),
+        linear-gradient(165deg, color-mix(in srgb, var(--ink-lift) 94%, transparent), var(--ink) 82%);
+    box-shadow:
+        0 40px 100px -50px rgba(0, 0, 0, 0.92),
+        0 0 90px -50px color-mix(in srgb, var(--iris) 30%, transparent);
+}
+
+.about-preview__frame::after {
+    background: linear-gradient(180deg, transparent 54%, color-mix(in srgb, var(--ink) 82%, transparent));
+}
+
+/* --------------------------------------------------------------- About stats */
+.about-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: clamp(28px, 5vw, 64px);
+    margin-top: clamp(30px, 4vw, 48px);
+}
+
+.about-stat {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 7px;
+}
+
+.about-stat__value {
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 4vw, 3.2rem);
+    font-weight: 600;
+    line-height: 0.9;
+    letter-spacing: -0.055em;
+    color: var(--paper);
+}
+
+.about-stat__value span {
+    margin-left: 6px;
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    font-weight: 400;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted-2);
+}
+
+.about-stat__label {
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted-2);
+}
+
+/* ------------------------------------------------------------ Skills band */
+.skills-band {
+    padding-block: clamp(80px, 9vw, 132px);
+    border: 0;
+    background: transparent;
+}
+
+.skills-band__head {
+    align-items: flex-end;
+}
+
+.skills-band__foot {
+    margin-top: clamp(40px, 5vw, 66px);
+    padding-top: 0;
+    border-top: 0;
+}
+
+.capability-list {
+    display: grid;
+    gap: clamp(38px, 5vw, 68px);
+    margin-top: clamp(56px, 7vw, 96px);
+    padding: 0;
+    list-style: none;
+}
+
+.capability {
+    display: grid;
+    grid-template-columns: 58px minmax(0, 1fr);
+    gap: clamp(16px, 3vw, 40px);
+    align-items: start;
+}
+
+.capability__index {
+    padding-top: 0.55em;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    color: var(--muted-2);
+}
+
+.capability__head {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+}
+
+.capability__icon {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    flex: none;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--acid) 10%, transparent);
+    color: var(--acid);
+}
+
+.capability__icon .icon {
+    width: 18px;
+    height: 18px;
+}
+
+.capability__title {
+    font-family: var(--font-display);
+    font-size: var(--step-2);
+    font-weight: 600;
+    line-height: 1.05;
+    letter-spacing: -0.045em;
+}
+
+.capability__summary {
+    max-width: 62ch;
+    margin-top: 12px;
+    color: var(--muted);
+    font-size: 0.96rem;
+    line-height: 1.7;
+}
+
+.capability__items {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 18px;
+    padding: 0;
+    list-style: none;
+}
+
+/* ------------------------------------------------------------- Experience */
+.experience__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
+    gap: clamp(40px, 7vw, 110px);
+    align-items: start;
+}
+
+.experience__title {
+    max-width: 12ch;
+    margin-top: 18px;
+    font-family: var(--font-display);
+    font-size: var(--step-4);
+    font-weight: 500;
+    line-height: 0.98;
+    letter-spacing: -0.055em;
+    text-wrap: balance;
+}
+
+.experience__title em {
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-weight: 400;
+    color: var(--acid);
+}
+
+.experience__lead {
+    max-width: 44ch;
+    margin-top: 22px;
+    color: var(--muted);
+    font-size: var(--step-1);
+    line-height: 1.6;
+}
+
+.experience__intro .link-arrow {
+    margin-top: 28px;
+}
+
+.experience-list {
+    display: grid;
+    gap: clamp(38px, 5vw, 68px);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.experience-item {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr);
+    gap: clamp(16px, 2.4vw, 30px);
+    align-items: start;
+}
+
+.experience-item__index {
+    padding-top: 0.5em;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    color: var(--acid);
+}
+
+.experience-item__step {
+    font-family: var(--font-mono);
+    font-size: 0.64rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted-2);
+}
+
+.experience-item__title {
+    margin-top: 10px;
+    font-family: var(--font-display);
+    font-size: var(--step-2);
+    font-weight: 600;
+    line-height: 1.08;
+    letter-spacing: -0.04em;
+}
+
+.experience-item__text {
+    max-width: 60ch;
+    margin-top: 12px;
+    color: var(--muted);
+    font-size: 0.96rem;
+    line-height: 1.72;
+}
+
+/* --------------------------------------------------------------- Worklist */
+.work-showcase__side {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 18px;
+}
+
+.worklist {
+    position: relative;
+}
+
+.worklist__list {
+    display: grid;
+    gap: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.worklist__row {
+    position: relative;
+    transition: opacity 0.45s ease;
+}
+
+.worklist__row::before {
+    content: "";
+    position: absolute;
+    inset: 0 calc(var(--gutter) * -0.55);
+    z-index: -1;
+    background: radial-gradient(
+        64% 120% at 0% 50%,
+        color-mix(in srgb, var(--acid) 7%, transparent),
+        transparent 72%
+    );
+    opacity: 0;
+    transform: scaleY(0.72);
+    transition:
+        opacity 0.5s var(--ease-out),
+        transform 0.65s var(--ease-out);
+    pointer-events: none;
+}
+
+.worklist__row.is-active::before {
+    opacity: 1;
+    transform: none;
+}
+
+.worklist.is-previewing .worklist__row:not(.is-active) {
+    opacity: 0.38;
+}
+
+.worklist__grid {
+    display: grid;
+    grid-template-columns: 30px minmax(0, 1fr);
+    gap: 10px 16px;
+    align-items: start;
+    padding-block: 26px;
+}
+
+.worklist__index {
+    grid-row: 1 / span 3;
+    padding-top: 0.5em;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    color: var(--muted-2);
+}
+
+.worklist__main {
+    min-width: 0;
+}
+
+.worklist__title {
+    font-family: var(--font-display);
+    font-size: clamp(1.5rem, 3.6vw, 2.4rem);
+    font-weight: 600;
+    line-height: 1.02;
+    letter-spacing: -0.05em;
+    overflow-wrap: break-word;
+    text-wrap: balance;
+}
+
+.worklist__link {
+    display: inline-block;
+    transition:
+        color 0.3s ease,
+        transform 0.55s var(--ease-out);
+}
+
+.worklist__link:hover {
+    color: var(--acid);
+}
+
+.worklist__row.is-active .worklist__link {
+    transform: translateX(clamp(4px, 0.8vw, 14px));
+}
+
+.worklist__summary {
+    max-width: 58ch;
+    margin-top: 12px;
+    color: var(--muted);
+    font-size: 0.95rem;
+    line-height: 1.68;
+}
+
+.worklist__hint {
+    display: none;
+    align-items: center;
+    gap: 5px;
+    margin-top: 14px;
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--acid);
+}
+
+.worklist__meta {
+    display: flex;
+    grid-column: 2;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    padding-top: 0;
+    font-family: var(--font-mono);
+    font-size: 0.63rem;
+    line-height: 1.5;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--muted-2);
+}
+
+.worklist__tag {
+    color: var(--acid);
+}
+
+.worklist__actions {
+    display: flex;
+    grid-column: 2;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 16px;
+    padding-top: 2px;
+}
+
+.worklist__ext {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-family: var(--font-mono);
+    font-size: 0.63rem;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--muted);
+    transition: color 0.3s ease;
+}
+
+.worklist__ext:hover {
+    color: var(--acid);
+}
+
+.worklist__arrow {
+    display: none;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    flex: none;
+    border: 1px solid var(--line-strong);
+    border-radius: 50%;
+    color: var(--paper);
+    transition:
+        border-color 0.35s ease,
+        background-color 0.35s ease,
+        transform 0.5s var(--ease-out);
+}
+
+.worklist__row.is-active .worklist__arrow {
+    border-color: var(--acid);
+    background: var(--acid-soft);
+    transform: translate(2px, -2px);
+}
+
+/* The preview lives in a reserved rail on desktop. It never sits on top of
+   the titles, summaries or links; on compact/touch screens it is hidden in
+   favour of the inline disclosure below. */
+.worklist__preview {
+    display: none;
+}
+
+.worklist__preview-frame {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transform: scale(1.05);
+    transition:
+        opacity 0.5s ease,
+        transform 0.9s var(--ease-out);
+}
+
+.worklist__preview-frame.is-active {
+    opacity: 1;
+    transform: none;
+}
+
+.worklist__preview-frame img,
+.worklist__preview-frame .media__image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center top;
+}
+
+/* Inline disclosure is mobile/tablet only. */
+.worklist__inline {
+    display: none;
+}
+
+.worklist__inline-inner {
+    min-height: 0;
+}
+
+.worklist__inline-media {
+    overflow: hidden;
+    border-radius: var(--r-md);
+    background: var(--ink-lift);
+    aspect-ratio: 16 / 10;
+}
+
+.worklist__inline-media img,
+.worklist__inline-media .media__image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center top;
+}
+
+.worklist__inline-copy > p {
+    color: var(--muted);
+    font-size: 0.95rem;
+    line-height: 1.68;
+}
+
+.worklist__tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 16px;
+    padding: 0;
+    list-style: none;
+}
+
+.worklist__tags li {
+    padding: 5px 10px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-pill);
+    font-family: var(--font-mono);
+    font-size: 0.58rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+
+.worklist__inline-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px 20px;
+    margin-top: 20px;
+}
+
+/* ----------------------------------------------------------- Home contact */
+.home-contact__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.14fr);
+    gap: clamp(40px, 7vw, 110px);
+    align-items: start;
+}
+
+.home-contact__title {
+    max-width: 11ch;
+    margin-top: 18px;
+    font-family: var(--font-display);
+    font-size: var(--step-4);
+    font-weight: 500;
+    line-height: 0.98;
+    letter-spacing: -0.055em;
+    text-wrap: balance;
+}
+
+.home-contact__title em {
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-weight: 400;
+    color: var(--acid);
+}
+
+.home-contact__lead {
+    max-width: 46ch;
+    margin-top: 22px;
+    color: var(--muted);
+    font-size: var(--step-1);
+    line-height: 1.6;
+}
+
+.home-contact .contact-channels {
+    margin-top: 34px;
+}
+
+.home-contact__socials {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 26px;
+}
+
+.home-contact__form-head {
+    margin-bottom: 28px;
+}
+
+.home-contact__form-head h3 {
+    margin-top: 14px;
+    font-family: var(--font-display);
+    font-size: var(--step-2);
+    font-weight: 600;
+    line-height: 1.05;
+    letter-spacing: -0.04em;
+}
+
+.home-contact__form-head > p:last-child {
+    max-width: 48ch;
+    margin-top: 12px;
+    color: var(--muted);
+    font-size: 0.96rem;
+    line-height: 1.7;
+}
+
+/* -------------------------------------------------------------- Responsive */
+@media (max-width: 1023px) {
+    .experience__grid,
+    .home-contact__grid {
+        grid-template-columns: 1fr;
+        gap: clamp(36px, 6vw, 64px);
+    }
+
+    .experience__title,
+    .home-contact__title {
+        max-width: 18ch;
+    }
+}
+
+/* Compact and touch screens use the inline disclosure. */
+@media (max-width: 899px), (hover: none), (pointer: coarse) {
+    .worklist__hint {
+        display: inline-flex;
+    }
+
+    .worklist__inline {
+        display: grid;
+        grid-template-rows: 0fr;
+        opacity: 0;
+        visibility: hidden;
+        transition:
+            grid-template-rows 0.55s var(--ease-out),
+            opacity 0.35s ease,
+            visibility 0.55s;
+    }
+
+    .worklist__row.is-open .worklist__inline {
+        grid-template-rows: 1fr;
+        opacity: 1;
+        visibility: visible;
+    }
+
+    .worklist__inline-inner {
+        overflow: hidden;
+        display: grid;
+        gap: 18px;
+        /* Keep the horizontal inset, but let the closed row collapse to zero
+           height instead of reserving the open panel's vertical padding. */
+        padding: 0 0 0 clamp(0px, 4vw, 46px);
+    }
+
+    .worklist__row.is-open .worklist__inline-inner {
+        padding-block: 4px 30px;
+    }
+
+    .worklist__inline-copy {
+        display: grid;
+        gap: 2px;
+    }
+}
+
+@media (min-width: 700px) {
+    .worklist__inline-inner {
+        grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+        align-items: start;
+    }
+}
+
+/* Hover-capable desktop: reserve a quiet rail for the preview so it can never
+   sit on top of a project title or link. */
+@media (min-width: 900px) and (hover: hover) and (pointer: fine) {
+    .worklist {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) clamp(220px, 28vw, 400px);
+        column-gap: clamp(28px, 4vw, 64px);
+        align-items: start;
+    }
+
+    .worklist__list {
+        grid-column: 1;
+        grid-row: 1;
+        min-width: 0;
+    }
+
+    .worklist__preview {
+        display: block;
+        position: sticky;
+        top: calc(var(--header-h, 76px) + 28px);
+        grid-column: 2;
+        grid-row: 1;
+        width: 100%;
+        aspect-ratio: 16 / 10;
+        overflow: hidden;
+        border-radius: var(--r-lg);
+        background: var(--ink-lift);
+        box-shadow:
+            0 50px 120px -50px rgba(0, 0, 0, 0.96),
+            0 0 90px -40px color-mix(in srgb, var(--iris) 32%, transparent);
+        opacity: 0;
+        transform: translateY(18px) scale(0.98);
+        transition:
+            opacity 0.45s var(--ease-out),
+            transform 0.7s var(--ease-out);
+        pointer-events: none;
+        will-change: opacity, transform;
+    }
+
+    .worklist.is-previewing .worklist__preview {
+        opacity: 1;
+        transform: none;
+    }
+
+    .worklist__hint {
+        display: none;
+    }
+
+    .worklist__inline {
+        display: none;
+    }
+}
+
+@media (min-width: 1200px) and (hover: hover) and (pointer: fine) {
+    .worklist__grid {
+        grid-template-columns: 44px minmax(0, 1fr) minmax(128px, 176px) auto;
+        gap: clamp(16px, 2.2vw, 34px);
+        padding-block: clamp(30px, 3.6vw, 48px);
+    }
+
+    .worklist__index {
+        grid-row: auto;
+        padding-top: 0.5em;
+    }
+
+    .worklist__meta {
+        grid-column: auto;
+        flex-direction: column;
+        gap: 6px;
+        padding-top: 0.45em;
+    }
+
+    .worklist__actions {
+        grid-column: auto;
+        justify-content: flex-end;
+        gap: 14px;
+        padding-top: 0.15em;
+    }
+
+    .worklist__arrow {
+        display: grid;
+    }
+
+    .worklist__title {
+        font-size: clamp(1.55rem, 3.3vw, 2.9rem);
+    }
+}
+
+@media (max-width: 599px) {
+    .capability {
+        grid-template-columns: 30px minmax(0, 1fr);
+        gap: 12px;
+    }
+
+    .capability__head {
+        align-items: flex-start;
+        gap: 10px;
+    }
+
+    .capability__icon {
+        width: 34px;
+        height: 34px;
+    }
+
+    .experience-item {
+        grid-template-columns: 30px minmax(0, 1fr);
+        gap: 12px;
+    }
+
+    .about-stats {
+        gap: 26px;
+    }
+
+    .worklist__title {
+        font-size: clamp(1.42rem, 6.2vw, 2rem);
+    }
+
+    .worklist__summary {
+        font-size: 0.92rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .worklist__row,
+    .worklist__row::before,
+    .worklist__link,
+    .worklist__arrow,
+    .worklist__preview,
+    .worklist__preview-frame,
+    .worklist__inline {
+        transition-duration: 0.01ms !important;
+    }
+}

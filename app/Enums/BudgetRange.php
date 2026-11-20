@@ -3,10 +3,10 @@
 namespace App\Enums;
 
 /**
- * The budget bands offered on the contact form.
+ * Historical budget bands retained for displaying existing submissions.
  *
- * Values are stable identifiers stored with a submission; labels are built at
- * render time so the currency symbol can be changed from configuration.
+ * Values are stable identifiers stored by earlier form versions; labels are
+ * built at render time so the configured currency can still be respected.
  *
  * Note: the "intl" PHP extension is not required here. Laravel's Number helper
  * would need it, so amounts are formatted with plain PHP instead.
@@ -56,6 +56,22 @@ enum BudgetRange: string
         }
 
         return $options;
+    }
+
+    /**
+     * Format a stored budget value for display.
+     *
+     * Historical submissions store the enum identifiers above, while custom
+     * ranges are stored as normalised visitor text. Known identifiers keep
+     * their friendly configured labels; everything else is shown as entered.
+     */
+    public static function labelFor(?string $value): ?string
+    {
+        if (blank($value)) {
+            return null;
+        }
+
+        return self::tryFrom($value)?->label() ?? $value;
     }
 
     private static function amount(int $amount, string $currency): string

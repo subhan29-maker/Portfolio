@@ -3,7 +3,7 @@
 @section('title', 'Profile & settings')
 
 @section('content')
-    <form method="POST" action="{{ route('admin.profile.update') }}" enctype="multipart/form-data">
+    <form method="POST" action="{{ route('admin.profile.update') }}" enctype="multipart/form-data" data-save-form>
         @csrf
         @method('PUT')
 
@@ -25,7 +25,7 @@
 
                     <div class="admin-media admin-media--current">
                         <img
-                            class="admin-media__preview admin-media__preview--contain"
+                            class="admin-media__preview admin-media__preview--contain{{ $pictureIsCutout ? ' admin-media__preview--cutout' : '' }}"
                             id="profile-preview"
                             src="{{ $picture['photo'] ?? asset($defaultPhoto) }}"
                             alt="{{ $pictureAlt }}"
@@ -34,7 +34,14 @@
                         <div>
                             @if ($picture)
                                 <p class="admin-media__caption">{{ $picturePath }}</p>
-                                <p class="admin-media__caption">Uploaded picture</p>
+                                @if ($pictureIsCutout)
+                                    <p class="admin-media__caption">Background removed for natural blending. The original upload is kept as a fallback.</p>
+                                @else
+                                    <p class="admin-media__caption">Original background kept because a clean cutout was not possible.</p>
+                                @endif
+                                @if (filled($pictureOriginalPath))
+                                    <p class="admin-media__caption">Original: {{ $pictureOriginalPath }}</p>
+                                @endif
                             @else
                                 <p class="admin-media__caption">{{ $defaultPhoto }}</p>
                                 <p class="admin-media__caption">Default picture</p>
@@ -46,8 +53,11 @@
                         <x-form.file
                             name="photo"
                             label="Upload a new picture"
-                            hint="JPG, PNG or WebP, up to 5 MB. A square or portrait photo works best."
+                            :hint="'JPG, PNG or WebP, up to '.$photoMaxLabel.'. A square or portrait photo works best.'"
+                            :max-bytes="$photoMaxBytes"
+                            :max-label="$photoMaxLabel"
                             preview="#profile-preview"
+                            accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
                         />
                     </div>
 
@@ -75,9 +85,9 @@
                     </p>
 
                     <div class="admin-form-grid admin-form-grid--wide">
-                        <x-form.input name="name" label="Name" :value="$values['name']" required />
+                        <x-form.input name="name" label="Name" :value="$values['name']" />
 
-                        <x-form.input name="role" label="Professional title" :value="$values['role']" required />
+                        <x-form.input name="role" label="Professional title" :value="$values['role']" />
 
                         <x-form.input
                             name="hero_label"
@@ -129,6 +139,13 @@
                     <div class="admin-form-grid">
                         <x-form.input name="email" label="Email address" type="email" :value="$values['email']" />
                         <x-form.input name="phone" label="Phone" :value="$values['phone']" />
+                        <x-form.input
+                            name="whatsapp"
+                            label="WhatsApp number"
+                            :value="$values['whatsapp']"
+                            hint="Shown in the footer and on the contact page. Include the country code."
+                            placeholder="+92 300 0000000"
+                        />
                         <x-form.input name="location" label="Location" :value="$values['location']" />
 
                         <div class="field--full">
@@ -146,9 +163,9 @@
                 </div>
 
                 <div class="admin-card__foot">
-                    <button class="btn btn--primary" type="submit">
+                    <button class="btn btn--primary" type="submit" data-save-button>
                         <x-icon name="check" />
-                        Save profile
+                        Save Changes
                     </button>
                 </div>
             </div>
@@ -163,27 +180,27 @@
 
             <div class="admin-card__body">
                 <p class="admin-media__caption" style="margin-bottom: 1rem;">
-                    Revert to the default picture shipped with the portfolio. Your uploaded picture is deleted
-                    and cannot be recovered, so download it first if you want to keep it.
+                    Revert to the default picture shipped with the portfolio. Your uploaded picture and the retained original are deleted
+                    and cannot be recovered, so download them first if you want to keep them. The shipped placeholder is never deleted.
                 </p>
 
-                @if ($picture)
-                    <form
-                        method="POST"
-                        action="{{ route('admin.profile.picture.destroy') }}"
-                        data-confirm="Use the default profile picture again? Your uploaded picture will be permanently deleted."
-                    >
-                        @csrf
-                        @method('DELETE')
+                @unless ($picture)
+                    <p class="admin-media__caption" role="status">The default profile placeholder is already active. No uploaded picture needs to be reset.</p>
+                @endunless
 
-                        <button class="btn btn--ghost btn--sm" type="submit">
-                            <x-icon name="trash" />
-                            Use the default picture
-                        </button>
-                    </form>
-                @else
-                    <p class="admin-media__caption">The default picture is already in use.</p>
-                @endif
+                <form
+                    method="POST"
+                    action="{{ route('admin.profile.picture.destroy') }}"
+                    data-confirm="{{ filled($picturePath) ? 'Reset your profile picture to the default placeholder? A custom uploaded picture will be permanently deleted if one is stored.' : 'The default profile placeholder is already active. No uploaded picture will be removed.' }}"
+                >
+                    @csrf
+                    @method('DELETE')
+
+                    <button class="btn btn--danger btn--sm profile-picture-reset__button" type="submit">
+                        <x-icon name="trash" />
+                        {{ $picture ? 'Restore default picture' : 'Reset picture' }}
+                    </button>
+                </form>
             </div>
         </div>
     </section>

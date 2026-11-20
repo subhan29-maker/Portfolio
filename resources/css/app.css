@@ -1,12 +1,44 @@
-/* ==========================================================================
-   Portfolio stylesheet
-   --------------------------------------------------------------------------
-   Written as plain CSS3 with design tokens. Import order matters:
-   tokens/base -> layout -> components -> animations -> page specifics.
-   ========================================================================== */
+@import "tokens.css";
+@import "base.css";
+@import "ui.css";
+@import "effects.css";
+@import "nav.css";
+@import "footer.css";
+@import "page-hero.css";
+@import "cta.css";
+@import "hero.css";
+@import "home-about.css";
+@import "work.css";
+@import "about.css";
+@import "skills.css";
+@import "contact.css";
+@import "detail.css";
+@import "error.css";
+@import "redesign.css";
+@import "orbit.css";
+@import "warp-field.css";
+@import "surfaces.css";
+@import "hero-portrait.css";
+@import "cutout.css";
+@import "showcase.css";
+@import "seamless.css";
 
-@import './base.css';
-@import './layout.css';
-@import './components.css';
-@import './animations.css';
-@import './pages.css';
+html.no-js .hero--orbit .hero__headline,
+html.no-js .hero--orbit .hero__lead,
+html.no-js .hero--orbit .hero__actions,
+html.no-js .hero--orbit .hero__micro,
+html.no-js .hero--orbit .hero__socials,
+html.reveal-fallback .hero--orbit .hero__headline,
+html.reveal-fallback .hero--orbit .hero__lead,
+html.reveal-fallback .hero--orbit .hero__actions,
+html.reveal-fallback .hero--orbit .hero__micro,
+html.reveal-fallback .hero--orbit .hero__socials {
+    opacity: 1;
+    transform: none;
+    animation: none;
+}
+
+html.no-js .hero--orbit .hero__scene-fallback-core,
+html.no-js .hero--orbit .hero__scene-fallback-ring {
+    opacity: .78;
+}

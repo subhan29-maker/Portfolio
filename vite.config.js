@@ -11,15 +11,26 @@ export default defineConfig({
             input: ['resources/css/app.css', 'resources/js/app.js', 'resources/css/admin.css', 'resources/js/admin.js'],
             refresh: true,
             fonts: [
-                bunny('Plus Jakarta Sans', {
+                bunny('Bricolage Grotesque', {
                     alias: 'display',
                     variable: '--font-display',
-                    weights: [500, 600, 700, 800],
+                    weights: [400, 500, 600, 700, 800],
                 }),
-                bunny('Inter', {
+                bunny('Manrope', {
                     alias: 'body',
                     variable: '--font-body',
-                    weights: [400, 500, 600],
+                    weights: [300, 400, 500, 600, 700],
+                }),
+                bunny('JetBrains Mono', {
+                    alias: 'mono',
+                    variable: '--font-mono',
+                    weights: [400, 500],
+                }),
+                bunny('Instrument Serif', {
+                    alias: 'serif',
+                    variable: '--font-serif',
+                    weights: [400],
+                    styles: ['normal', 'italic'],
                 }),
             ],
         }),

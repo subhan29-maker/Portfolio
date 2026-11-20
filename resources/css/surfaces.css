@@ -1,0 +1,113 @@
+/* Shared atmospheric surfaces for public pages and the private workspace. */
+
+:root {
+    --surface-edge-soft: color-mix(in srgb, var(--paper) 7%, transparent);
+    --surface-atmosphere: color-mix(in srgb, var(--ink-raise) 62%, transparent);
+    --surface-shadow: 0 34px 90px -66px color-mix(in srgb, var(--iris) 48%, transparent);
+}
+
+.contact-panel,
+.contact-hints,
+.contact-form-card,
+.detail-card,
+.detail-block,
+.skill-group,
+.what-i-do__card,
+.cta-panel,
+.about-fact,
+.project-mini,
+.pcard__link,
+.fact-grid {
+    border-color: var(--surface-edge-soft);
+    background:
+        radial-gradient(130% 145% at 0% 0%, color-mix(in srgb, var(--iris) 5%, transparent), transparent 62%),
+        linear-gradient(145deg, color-mix(in srgb, var(--paper) 2.5%, transparent), transparent 48%),
+        var(--surface-atmosphere);
+    box-shadow: var(--surface-shadow);
+    backdrop-filter: blur(18px) saturate(1.12);
+    -webkit-backdrop-filter: blur(18px) saturate(1.12);
+}
+
+.fact-grid__row {
+    background: color-mix(in srgb, var(--ink-raise) 62%, transparent);
+}
+
+.showcase__media,
+.project-row__media,
+.detail-cover,
+.gallery-item,
+.story-portrait__frame,
+.about-preview__frame,
+.hero__portrait-frame,
+.media-frame {
+    border-color: var(--surface-edge-soft);
+    box-shadow: 0 28px 76px -58px color-mix(in srgb, var(--iris) 40%, transparent);
+}
+
+.admin-card,
+.admin-kpi,
+.admin-media__item {
+    border-color: var(--surface-edge-soft);
+    background-color: var(--surface-atmosphere);
+    box-shadow: var(--surface-shadow);
+    backdrop-filter: blur(16px) saturate(1.1);
+    -webkit-backdrop-filter: blur(16px) saturate(1.1);
+}
+
+.admin-spotlight {
+    border-color: color-mix(in srgb, var(--paper) 9%, transparent);
+    box-shadow: 0 38px 100px -68px color-mix(in srgb, var(--iris) 44%, transparent);
+    backdrop-filter: blur(16px) saturate(1.08);
+    -webkit-backdrop-filter: blur(16px) saturate(1.08);
+}
+
+.input,
+.select,
+.textarea {
+    border-color: color-mix(in srgb, var(--line-strong) 55%, transparent);
+    background-color: color-mix(in srgb, var(--ink) 64%, transparent);
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--paper) 2%, transparent);
+}
+
+.input:hover,
+.select:hover,
+.textarea:hover {
+    border-color: color-mix(in srgb, var(--paper) 18%, transparent);
+}
+
+.contact-form .input,
+.contact-form .select,
+.contact-form .textarea {
+    background-color: color-mix(in srgb, var(--ink) 58%, transparent);
+}
+
+.contact-form .input:focus,
+.contact-form .select:focus,
+.contact-form .textarea:focus {
+    background-color: color-mix(in srgb, var(--ink) 76%, transparent);
+}
+
+.admin-card__foot {
+    background: color-mix(in srgb, var(--paper) 1.5%, transparent);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+    .contact-panel,
+    .contact-hints,
+    .contact-form-card,
+    .detail-card,
+    .detail-block,
+    .skill-group,
+    .what-i-do__card,
+    .cta-panel,
+    .about-fact,
+    .project-mini,
+    .pcard__link,
+    .fact-grid,
+    .admin-card,
+    .admin-kpi,
+    .admin-spotlight {
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+    }
+}

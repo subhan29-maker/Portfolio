@@ -1,0 +1,506 @@
+/* Motion, loader, cursor and ambient background */
+
+/* ---------------------------------------------------------------- Loader */
+.loader {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-loader);
+    display: grid;
+    place-items: center;
+    background: var(--ink);
+    transition:
+        transform 1.1s var(--ease-in-out),
+        border-radius 1.1s var(--ease-in-out);
+}
+
+.loader::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+        radial-gradient(700px 500px at 50% 60%, rgba(200, 244, 90, 0.09), transparent 65%),
+        radial-gradient(900px 600px at 20% 0%, rgba(138, 139, 255, 0.12), transparent 60%);
+}
+
+.loader__inner {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    justify-items: center;
+    gap: clamp(28px, 5vw, 48px);
+    width: min(620px, calc(100vw - 48px));
+}
+
+.preloader__kicker {
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: var(--muted-2);
+}
+
+.loader__brand {
+    display: flex;
+    overflow: hidden;
+    font-family: var(--font-display);
+    font-size: clamp(3.4rem, 13vw, 8.5rem);
+    font-weight: 700;
+    letter-spacing: -0.06em;
+    line-height: 1;
+    color: var(--paper);
+}
+
+.loader__letter {
+    display: inline-block;
+    transform: translateY(115%);
+    animation: loader-letter 0.9s var(--ease-out) forwards;
+    animation-delay: calc(var(--i, 0) * 55ms);
+}
+
+@keyframes loader-letter {
+    to { transform: translateY(0); }
+}
+
+.loader__meta {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    width: 100%;
+    gap: 20px;
+}
+
+.loader__label {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+
+.loader__count {
+    font-family: var(--font-display);
+    font-size: clamp(2.4rem, 5vw, 3.6rem);
+    font-weight: 500;
+    letter-spacing: -0.05em;
+    line-height: 0.8;
+    color: var(--paper);
+    font-variant-numeric: tabular-nums;
+}
+
+.loader__count sup {
+    font-family: var(--font-mono);
+    font-size: 0.9rem;
+    color: var(--acid);
+    vertical-align: super;
+}
+
+.loader__track {
+    position: relative;
+    width: 100%;
+    height: 1px;
+    overflow: hidden;
+    background: var(--line-strong);
+}
+
+.loader__bar {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: var(--acid);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.25s linear;
+}
+
+.loader.is-done {
+    transform: translateY(-101%);
+    border-radius: 0 0 40% 40%;
+}
+
+.loader.is-done .loader__inner {
+    opacity: 0;
+    transform: translateY(-24px);
+    transition: all 0.5s ease;
+}
+
+.loader.is-hidden {
+    display: none;
+}
+
+/* Top progress bar used for MPA navigations after the intro */
+.route-progress {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 390;
+    width: 100%;
+    height: 2px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.route-progress__bar {
+    width: 100%;
+    height: 100%;
+    background: var(--gradient-acid);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.5s var(--ease-out);
+}
+
+.route-progress.is-active {
+    opacity: 1;
+}
+
+/* ---------------------------------------------------------------- Cursor */
+.cursor,
+.cursor-ring {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: var(--z-cursor);
+    pointer-events: none;
+    border-radius: 50%;
+    opacity: 0;
+    will-change: transform;
+}
+
+.cursor {
+    width: 6px;
+    height: 6px;
+    margin: -3px 0 0 -3px;
+    background: var(--acid);
+    transition: opacity 0.2s ease, width 0.3s var(--ease-out), height 0.3s var(--ease-out), margin 0.3s var(--ease-out);
+}
+
+.cursor-ring {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    margin: -19px 0 0 -19px;
+    border: 1px solid rgba(244, 242, 234, 0.4);
+    transition:
+        opacity 0.2s ease,
+        width 0.45s var(--ease-out),
+        height 0.45s var(--ease-out),
+        margin 0.45s var(--ease-out),
+        background-color 0.35s ease,
+        border-color 0.35s ease;
+}
+
+.cursor-label {
+    font-family: var(--font-mono);
+    font-size: 0.55rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink);
+    opacity: 0;
+    transform: scale(0.6);
+    transition: all 0.3s var(--ease-out);
+    white-space: nowrap;
+}
+
+html.has-cursor,
+html.has-cursor body,
+html.has-cursor a,
+html.has-cursor button {
+    cursor: none;
+}
+
+html.has-cursor input,
+html.has-cursor textarea,
+html.has-cursor select {
+    cursor: auto;
+}
+
+html.has-cursor .cursor,
+html.has-cursor .cursor-ring {
+    opacity: 1;
+}
+
+html.has-cursor .cursor-ring.is-hover {
+    width: 62px;
+    height: 62px;
+    margin: -31px 0 0 -31px;
+    border-color: var(--acid);
+    background: rgba(200, 244, 90, 0.08);
+}
+
+html.has-cursor .cursor-ring.has-label {
+    width: 84px;
+    height: 84px;
+    margin: -42px 0 0 -42px;
+    border-color: transparent;
+    background: var(--acid);
+}
+
+html.has-cursor .cursor-ring.has-label .cursor-label {
+    opacity: 1;
+    transform: scale(1);
+}
+
+html.has-cursor .cursor.is-hidden,
+html.has-cursor .cursor-ring.is-hidden {
+    opacity: 0;
+}
+
+/* ------------------------------------------------------------ Background */
+.site-bg {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.site-bg__grid {
+    position: absolute;
+    inset: -20%;
+    background-image:
+        linear-gradient(var(--line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size: 76px 76px;
+    opacity: 0.5;
+    mask-image: radial-gradient(1000px 700px at 50% 30%, #000 0%, transparent 78%);
+}
+
+.site-bg__glow {
+    position: absolute;
+    width: 52vw;
+    height: 52vw;
+    border-radius: 50%;
+    filter: blur(120px);
+    opacity: 0.35;
+}
+
+.site-bg__glow--a {
+    top: -18vw;
+    right: -10vw;
+    background: rgba(138, 139, 255, 0.4);
+}
+
+.site-bg__glow--b {
+    top: 44vh;
+    left: -24vw;
+    background: rgba(200, 244, 90, 0.18);
+}
+
+/* ---------------------------------------------------------------- Reveal */
+.js [data-reveal] {
+    opacity: 0;
+    transition:
+        opacity 0.9s var(--ease-out),
+        transform 0.9s var(--ease-out),
+        clip-path 1s var(--ease-out);
+    transition-delay: var(--reveal-delay, 0ms);
+    will-change: opacity, transform;
+}
+
+.js [data-reveal="up"] { transform: translateY(34px); }
+.js [data-reveal="down"] { transform: translateY(-28px); }
+.js [data-reveal="left"] { transform: translateX(-40px); }
+.js [data-reveal="right"] { transform: translateX(40px); }
+.js [data-reveal="scale"] { transform: scale(0.94); }
+
+.js [data-reveal="clip"] {
+    opacity: 1;
+    clip-path: inset(0 0 100% 0);
+}
+
+.js [data-reveal].is-visible {
+    opacity: 1;
+    transform: none;
+    clip-path: inset(0 0 0 0);
+}
+
+.js [data-split] .split-word > span {
+    display: inline-block;
+    transform: translateY(112%) rotate(3deg);
+    transform-origin: 0% 100%;
+    transition: transform 0.95s var(--ease-out);
+    transition-delay: calc(var(--word-delay, 0ms) + var(--reveal-delay, 0ms));
+    will-change: transform;
+}
+
+.js [data-split].is-visible .split-word > span {
+    transform: translateY(0) rotate(0);
+}
+
+.split-word {
+    display: inline-block;
+    overflow: hidden;
+    vertical-align: top;
+    padding: 0 0.06em 0.12em;
+    margin: 0 -0.06em -0.12em;
+}
+
+/* Paragraphs brighten line by line instead of fading in as a single block. */
+.js [data-text-reveal] .split-word--text > span {
+    opacity: 0.16;
+    transition: opacity 0.8s var(--ease-out);
+    transition-delay: calc(var(--word-delay, 0ms) + var(--reveal-delay, 0ms));
+}
+
+.js [data-text-reveal].is-visible .split-word--text > span {
+    opacity: 1;
+}
+
+.split-word--text {
+    display: inline;
+    overflow: visible;
+    padding: 0;
+    margin: 0;
+    vertical-align: baseline;
+}
+
+.split-word--text > span {
+    display: inline;
+}
+
+/* --------------------------------------------------------------- Marquee */
+.marquee {
+    position: relative;
+    display: flex;
+    overflow: hidden;
+    user-select: none;
+    mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
+}
+
+.marquee__track {
+    display: flex;
+    flex: none;
+    width: max-content;
+    animation: marquee-run var(--marquee-duration, 38s) linear infinite;
+}
+
+.marquee--reverse .marquee__track {
+    animation-direction: reverse;
+}
+
+.marquee:hover .marquee__track {
+    animation-play-state: paused;
+}
+
+.marquee__group {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--marquee-gap, 42px);
+    padding-right: var(--marquee-gap, 42px);
+}
+
+@keyframes marquee-run {
+    to { transform: translateX(-50%); }
+}
+
+.marquee--slow { --marquee-duration: 56s; }
+.marquee--fast { --marquee-duration: 24s; }
+
+/* --------------------------------------------------------------- Lenis */
+html.lenis,
+html.lenis body {
+    height: auto;
+}
+
+.lenis.lenis-smooth {
+    scroll-behavior: auto !important;
+}
+
+.lenis.lenis-smooth [data-lenis-prevent] {
+    overscroll-behavior: contain;
+}
+
+.lenis.lenis-stopped {
+    overflow: hidden;
+}
+
+/* ------------------------------------------------------------ Utilities */
+.reveal-none {
+    opacity: 1 !important;
+    transform: none !important;
+    clip-path: none !important;
+}
+
+.reveal-fallback [data-reveal],
+.reveal-fallback [data-split] .split-word > span,
+.reveal-fallback [data-text-reveal] .split-word > span {
+    opacity: 1 !important;
+    transform: none !important;
+    clip-path: none !important;
+}
+
+.hover-line {
+    position: relative;
+    display: inline-block;
+}
+
+.hover-line::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: -2px;
+    width: 100%;
+    height: 1px;
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: right;
+    transition: transform 0.45s var(--ease-out);
+}
+
+.hover-line:hover::after {
+    transform: scaleX(1);
+    transform-origin: left;
+}
+
+@media (max-width: 1023px) {
+    /* Horizontal reveal offsets can widen the root scroll area on narrow
+       and tablet screens while an element waits below the fold. Keep the
+       motion vertical so the page never gains a sideways scrollbar. */
+    .js [data-reveal="left"],
+    .js [data-reveal="right"] {
+        transform: translateY(24px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+
+    .js [data-reveal],
+    .js [data-reveal="clip"] {
+        opacity: 1 !important;
+        transform: none !important;
+        clip-path: none !important;
+    }
+
+    .js [data-split] .split-word > span,
+    .js [data-text-reveal] .split-word > span {
+        opacity: 1 !important;
+        transform: none !important;
+    }
+
+    .marquee__track {
+        animation: none !important;
+    }
+
+    .loader {
+        display: none !important;
+    }
+
+    .cursor,
+    .cursor-ring {
+        display: none !important;
+    }
+}

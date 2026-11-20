@@ -11,13 +11,36 @@
 
 @section('content')
     @php
-        // The three filter fields the toolbar offers; used to decide whether
-        // a "clear filters" shortcut is worth showing.
         $hasFilters = filled(request('q')) || filled(request('status')) || filled(request('category'));
+        $statuses = \App\Enums\ProjectStatus::options();
     @endphp
+
+    <section class="admin-section">
+        <form id="projects-bulk-form" method="POST" action="{{ route('admin.projects.bulk') }}" data-save-form>
+            @csrf
+            @method('PUT')
+
+            <x-admin.save-bar cancel-href="{{ route('admin.dashboard') }}" />
+        </form>
+    </section>
+
     <section class="admin-section">
         <div class="admin-card">
-            <form method="GET" action="{{ route('admin.projects.index') }}" class="admin-toolbar">
+            <div class="admin-card__head">
+                <div>
+                    <h2 class="admin-card__title">Project library</h2>
+                    <p class="admin-card__meta">
+                        {{ $projects->total() }} {{ Str::plural('project', $projects->total()) }} in the collection.
+                        Edit the visible page inline and press Save Changes; open a project for its full story, media and links.
+                    </p>
+                </div>
+
+                <span class="badge {{ $hasFilters ? 'badge--accent' : 'badge--muted' }}">
+                    {{ $hasFilters ? 'Filtered' : 'All records' }}
+                </span>
+            </div>
+
+            <form method="GET" action="{{ route('admin.projects.index') }}" class="admin-toolbar" role="search">
                 <x-form.input
                     name="q"
                     label="Search"
@@ -43,7 +66,7 @@
                 />
 
                 <div class="admin-toolbar__actions">
-                    <button class="btn btn--ghost btn--sm" type="submit">
+                    <button class="btn btn--primary btn--sm" type="submit">
                         <x-icon name="search" />
                         Filter
                     </button>
@@ -57,6 +80,7 @@
             @if ($projects->isEmpty())
                 <div class="admin-card__body">
                     <div class="empty-state">
+                        <x-icon name="layers" />
                         @if ($hasFilters)
                             <h3>Nothing matches those filters</h3>
                             <p>Try a different search term, or clear the filters to see every project.</p>
@@ -73,7 +97,7 @@
                 </div>
             @else
                 <div class="admin-table-wrap">
-                    <table class="admin-table">
+                    <table class="admin-table admin-table--bulk">
                         <thead>
                             <tr>
                                 <th scope="col"><span class="sr-only">Preview</span></th>
@@ -88,60 +112,105 @@
                         <tbody>
                             @foreach ($projects as $project)
                                 <tr>
-                                    <td>
+                                    <td data-label="Preview">
                                         @if ($project->coverUrl(false))
                                             <img class="admin-table__thumb" src="{{ $project->coverUrl(false) }}" alt="" loading="lazy">
                                         @endif
                                     </td>
 
-                                    <td>
-                                        <p class="admin-table__title">
-                                            <a href="{{ route('admin.projects.edit', $project) }}">{{ $project->title }}</a>
+                                    <td data-label="Project">
+                                        <input
+                                            type="hidden"
+                                            form="projects-bulk-form"
+                                            name="projects[{{ $project->id }}][id]"
+                                            value="{{ $project->id }}"
+                                        >
+                                        <input
+                                            class="input admin-table__input"
+                                            form="projects-bulk-form"
+                                            name="projects[{{ $project->id }}][title]"
+                                            value="{{ old('projects.'.$project->id.'.title', $project->title) }}"
+                                            aria-label="Title for {{ $project->title }}"
+                                        >
+                                        @error('projects.'.$project->id.'.title')
+                                            <p class="field__error">{{ $message }}</p>
+                                        @enderror
 
-                                            @if ($project->isFeatured())
-                                                <span class="badge badge--accent">Featured</span>
-                                            @endif
+                                        <input
+                                            class="input admin-table__input admin-table__input--tight"
+                                            form="projects-bulk-form"
+                                            name="projects[{{ $project->id }}][summary]"
+                                            value="{{ old('projects.'.$project->id.'.summary', $project->summary) }}"
+                                            placeholder="Short summary"
+                                            aria-label="Summary for {{ $project->title }}"
+                                        >
+                                        @error('projects.'.$project->id.'.summary')
+                                            <p class="field__error">{{ $message }}</p>
+                                        @enderror
 
+                                        <p class="admin-table__meta">
+                                            /{{ $project->slug }}
                                             @if ($project->isDemo())
                                                 <span class="badge badge--demo">Demo</span>
                                             @endif
                                         </p>
-                                        <p class="admin-table__meta">/{{ $project->slug }}</p>
                                     </td>
 
-                                    <td>
-                                        <span class="badge {{ $project->status->badgeModifier() }}">{{ $project->status->label() }}</span>
+                                    <td data-label="Status">
+                                        <select
+                                            class="select admin-table__input"
+                                            form="projects-bulk-form"
+                                            name="projects[{{ $project->id }}][status]"
+                                            aria-label="Status for {{ $project->title }}"
+                                        >
+                                            @foreach ($statuses as $value => $label)
+                                                <option value="{{ $value }}" @selected(old('projects.'.$project->id.'.status', $project->status->value) === $value)>{{ $label }}</option>
+                                            @endforeach
+                                        </select>
+                                        @error('projects.'.$project->id.'.status')
+                                            <p class="field__error">{{ $message }}</p>
+                                        @enderror
+
+                                        <select
+                                            class="select admin-table__input"
+                                            form="projects-bulk-form"
+                                            name="projects[{{ $project->id }}][is_featured]"
+                                            aria-label="Featured for {{ $project->title }}"
+                                        >
+                                            <option value="1" @selected((string) old('projects.'.$project->id.'.is_featured', (int) $project->is_featured) === '1')>Featured</option>
+                                            <option value="0" @selected((string) old('projects.'.$project->id.'.is_featured', (int) $project->is_featured) === '0')>Not featured</option>
+                                        </select>
+                                        @error('projects.'.$project->id.'.is_featured')
+                                            <p class="field__error">{{ $message }}</p>
+                                        @enderror
                                     </td>
 
-                                    <td class="admin-table__meta">{{ $project->sort_order }}</td>
+                                    <td data-label="Position">
+                                        <input
+                                            class="input admin-table__input"
+                                            form="projects-bulk-form"
+                                            name="projects[{{ $project->id }}][sort_order]"
+                                            type="number"
+                                            min="0"
+                                            max="99999"
+                                            value="{{ old('projects.'.$project->id.'.sort_order', $project->sort_order) }}"
+                                            aria-label="Position for {{ $project->title }}"
+                                            required
+                                        >
+                                        @error('projects.'.$project->id.'.sort_order')
+                                            <p class="field__error">{{ $message }}</p>
+                                        @enderror
+                                    </td>
 
-                                    <td class="admin-table__meta">{{ $project->updated_at->diffForHumans() }}</td>
+                                    <td class="admin-table__meta" data-label="Updated">{{ $project->updated_at->diffForHumans() }}</td>
 
-                                    <td>
+                                    <td data-label="Actions">
                                         <div class="admin-table__actions">
                                             @if ($project->isPublished())
                                                 <a class="btn btn--ghost btn--sm" href="{{ route('projects.show', $project->slug) }}" target="_blank" rel="noopener">
                                                     <x-icon name="eye" />
                                                     View
                                                 </a>
-
-                                                <form method="POST" action="{{ route('admin.projects.unpublish', $project) }}">
-                                                    @csrf
-                                                    @method('PATCH')
-                                                    <button class="btn btn--ghost btn--sm" type="submit">
-                                                        <x-icon name="eye-off" />
-                                                        Unpublish
-                                                    </button>
-                                                </form>
-                                            @else
-                                                <form method="POST" action="{{ route('admin.projects.publish', $project) }}">
-                                                    @csrf
-                                                    @method('PATCH')
-                                                    <button class="btn btn--ghost btn--sm" type="submit">
-                                                        <x-icon name="eye" />
-                                                        Publish
-                                                    </button>
-                                                </form>
                                             @endif
 
                                             <a class="btn btn--ghost btn--sm" href="{{ route('admin.projects.edit', $project) }}">Edit</a>
@@ -153,7 +222,7 @@
                                             >
                                                 @csrf
                                                 @method('DELETE')
-                                                <button class="btn btn--ghost btn--sm" type="submit">
+                                                <button class="btn btn--ghost btn--sm btn--danger" type="submit">
                                                     <x-icon name="trash" />
                                                     Delete
                                                 </button>

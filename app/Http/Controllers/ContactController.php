@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\BudgetRange;
 use App\Http\Requests\ContactMessageRequest;
 use App\Mail\ContactMessageReceived;
 use App\Models\ContactMessage;
@@ -16,15 +15,16 @@ class ContactController extends Controller
 {
     public function show(): View
     {
-        return view('contact', [
-            'budgets' => BudgetRange::options(),
-        ]);
+        return view('contact');
     }
 
     public function store(ContactMessageRequest $request): RedirectResponse
     {
+        $budget = $request->validated('budget');
+
         $message = ContactMessage::create([
-            ...$request->safe()->only(['name', 'email', 'phone', 'subject', 'budget', 'message']),
+            ...$request->safe()->only(['name', 'email', 'phone', 'subject', 'message']),
+            'budget' => $budget,
             'ip_address' => $request->ip(),
             'user_agent' => Str::limit((string) $request->userAgent(), 255, ''),
             'status' => 'new',

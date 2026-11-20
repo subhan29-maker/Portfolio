@@ -1,9 +1,7 @@
 /**
- * Swaps in a placeholder when an image fails to load.
- *
- * The Blade image component already checks the filesystem, so this only covers
- * files that exist but cannot be decoded. Images that failed before this module
- * ran are detected via the `complete` / `naturalWidth` combination.
+ * Swaps in a placeholder when an image exists but cannot be decoded.
+ * The Blade image component resolves missing files on the server; this is the
+ * client-side safety net for corrupt or unsupported files.
  */
 export function initImageFallbacks() {
     const swap = (image) => {
@@ -32,4 +30,6 @@ export function initImageFallbacks() {
             swap(image);
         }
     });
+
+    return () => document.removeEventListener('error', handleError, true);
 }

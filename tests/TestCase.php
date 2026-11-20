@@ -15,7 +15,7 @@ abstract class TestCase extends BaseTestCase
      */
     protected function fakeImage(string $name = 'cover.png'): UploadedFile
     {
-        $source = public_path('images/projects/thinkcode-crm.png');
+        $source = public_path('images/projects/thinkcode-crm-students.png');
         $path = tempnam(sys_get_temp_dir(), 'portfolio-png-');
 
         copy($source, $path);

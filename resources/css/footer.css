@@ -1,0 +1,158 @@
+/* Footer — deliberately only the name, email and WhatsApp number */
+
+.site-footer {
+    position: relative;
+    z-index: 1;
+    overflow: hidden;
+    padding: clamp(64px, 9vw, 120px) 0 clamp(36px, 5vw, 56px);
+    border-top: 1px solid var(--line);
+    background: linear-gradient(180deg, rgba(10, 12, 19, 0) 0%, rgba(10, 12, 19, 0.7) 100%);
+}
+
+.site-footer::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: -46%;
+    width: min(1100px, 120vw);
+    height: 520px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(200, 244, 90, 0.13), transparent 65%);
+    transform: translateX(-50%);
+    pointer-events: none;
+}
+
+.footer-inner {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: clamp(34px, 6vw, 80px);
+}
+
+.footer-name {
+    position: relative;
+    display: inline-block;
+    font-family: var(--font-display);
+    font-size: clamp(4rem, 16vw, 12.5rem);
+    font-weight: 700;
+    letter-spacing: -0.07em;
+    line-height: 0.76;
+    color: var(--paper);
+    text-transform: uppercase;
+    transition: color 0.4s ease;
+}
+
+.footer-name::after {
+    content: "";
+    position: absolute;
+    left: 0.04em;
+    bottom: -0.12em;
+    width: 1.1em;
+    height: 0.05em;
+    background: var(--acid);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.6s var(--ease-out);
+}
+
+.footer-name:hover {
+    color: var(--acid);
+}
+
+.footer-name:hover::after {
+    transform: scaleX(1);
+}
+
+.footer-links {
+    display: grid;
+    gap: 18px;
+    padding-bottom: 6px;
+}
+
+.footer-link {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    font-family: var(--font-display);
+    font-size: clamp(1rem, 2vw, 1.4rem);
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    color: var(--paper-dim);
+    transition: color 0.3s ease;
+    word-break: break-word;
+}
+
+.footer-link .icon {
+    width: 18px;
+    height: 18px;
+    color: var(--muted-2);
+    transition: color 0.3s ease, transform 0.4s var(--ease-out);
+}
+
+.footer-link::after {
+    content: "";
+    position: absolute;
+    left: 30px;
+    bottom: -3px;
+    width: calc(100% - 30px);
+    height: 1px;
+    background: var(--acid);
+    transform: scaleX(0);
+    transform-origin: right;
+    transition: transform 0.45s var(--ease-out);
+}
+
+.footer-link:hover {
+    color: var(--acid);
+}
+
+.footer-link:hover .icon {
+    color: var(--acid);
+    transform: translateY(-2px);
+}
+
+.footer-link:hover::after {
+    transform: scaleX(1);
+    transform-origin: left;
+}
+
+.footer-link--placeholder {
+    color: var(--muted-2);
+    cursor: default;
+}
+
+.footer-link--placeholder::after {
+    display: none;
+}
+
+.footer-link--placeholder .icon {
+    color: var(--muted-2);
+}
+
+@media (max-width: 767px) {
+    .footer-inner {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 40px;
+    }
+
+    .footer-name {
+        line-height: 0.82;
+    }
+
+    .footer-links {
+        gap: 16px;
+    }
+
+    .footer-link {
+        font-size: 1rem;
+    }
+
+    .footer-link .icon {
+        width: 16px;
+        height: 16px;
+    }
+}

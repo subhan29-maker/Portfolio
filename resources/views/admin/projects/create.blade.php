@@ -8,7 +8,7 @@
 
 @section('content')
     <section class="admin-section">
-        <form method="POST" action="{{ route('admin.projects.store') }}" enctype="multipart/form-data">
+        <form method="POST" action="{{ route('admin.projects.store') }}" enctype="multipart/form-data" data-save-form>
             @csrf
 
             @include('admin.projects._form', ['project' => null])

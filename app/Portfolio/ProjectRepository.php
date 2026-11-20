@@ -22,6 +22,18 @@ final class ProjectRepository
     private ?Collection $projects = null;
 
     /**
+     * Drop the per-request list so the next read sees a saved project change.
+     *
+     * The repository is a singleton for the life of one application instance.
+     * Model events call this after any project write, which keeps the public
+     * pages correct in long-lived workers and in tests that reuse the app.
+     */
+    public function flush(): void
+    {
+        $this->projects = null;
+    }
+
+    /**
      * @return Collection<int, Project>
      */
     public function all(): Collection
@@ -114,6 +126,7 @@ final class ProjectRepository
             year: $project->year,
             role: $project->role,
             isDemo: $project->isDemo(),
+            updatedAt: $project->updated_at?->toAtomString(),
         );
     }
 }

@@ -1,55 +1,131 @@
+@php
+    // Inline Blade sections are escaped when they are defined, so decode them
+    // before composing the final escaped title and description.
+    $pageTitle = trim(html_entity_decode(View::yieldContent('title'), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+    $identity = trim(implode(' — ', array_filter([
+        trim((string) ($profile['name'] ?? '')),
+        trim((string) ($profile['role'] ?? '')),
+    ])));
+    $documentTitle = $pageTitle !== ''
+        ? trim($pageTitle.' — '.($profile['name'] ?? ''), ' —')
+        : ($identity !== '' ? $identity : 'Portfolio');
+    $description = trim(html_entity_decode(View::yieldContent('meta_description'), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+    $photo = (string) ($profile['photo_original'] ?? $profile['photo'] ?? '');
+    $ogImage = str_starts_with($photo, 'http://') || str_starts_with($photo, 'https://')
+        ? $photo
+        : asset($photo !== '' ? $photo : 'images/placeholder.svg');
+@endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="no-js">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#0a0f1c">
+    <meta name="theme-color" content="#05060a">
     <meta name="color-scheme" content="dark">
 
-    <title>@hasSection('title')@yield('title') — {{ $profile['name'] }}@else{{ $profile['name'] }} — {{ $profile['role'] }}@endif</title>
-    <meta name="description" content="@yield('meta_description', $profile['name'].' is a full-stack developer building responsive web applications with HTML, CSS, JavaScript, PHP, Laravel, MySQL and Redis.')">
+    <title>{{ $documentTitle }}</title>
+    <meta name="description" content="{{ $description }}">
     <meta name="author" content="{{ $profile['name'] }}">
     <link rel="canonical" href="{{ url()->current() }}">
 
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="{{ $profile['name'] }}">
-    <meta property="og:title" content="@hasSection('title')@yield('title') — {{ $profile['name'] }}@else{{ $profile['name'] }} — {{ $profile['role'] }}@endif">
-    <meta property="og:description" content="@yield('meta_description', $profile['name'].' is a full-stack developer building responsive web applications with Laravel.')">
+    <meta property="og:title" content="{{ $documentTitle }}">
+    <meta property="og:description" content="{{ $description }}">
     <meta property="og:url" content="{{ url()->current() }}">
-    <meta name="twitter:card" content="summary">
+    <meta property="og:image" content="{{ $ogImage }}">
+    <meta property="og:image:alt" content="{{ $profile['photo_alt'] ?? '' }}">
+    <meta property="og:locale" content="en_GB">
+
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ $documentTitle }}">
+    <meta name="twitter:description" content="{{ $description }}">
+    <meta name="twitter:image" content="{{ $ogImage }}">
+
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
 
     <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
-
-    <meta property="og:image" content="{{ asset('images/placeholder.svg') }}">
-    <meta name="twitter:image" content="{{ asset('images/placeholder.svg') }}">
-    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
 
     @fonts
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @include('partials.seo-json-ld')
 
-    {{--
-        Marks the document as script-capable before first paint (so reveal
-        animations can hide their elements without a flash) and guarantees
-        content becomes visible even if the JavaScript bundle never loads.
-    --}}
     <script>
         (function () {
             var root = document.documentElement;
             root.classList.remove('no-js');
             root.classList.add('js');
+
+            // If a bundle or decorative module stalls, always expose the page.
+            // When the reveal module is already running, unlock the page but
+            // keep the reveal styles intact so the scroll animations still play.
             window.setTimeout(function () {
-                if (root.dataset.revealReady !== 'true') {
-                    root.classList.add('reveal-fallback');
+                var revealReady = root.dataset.revealReady === 'true';
+
+                if (revealReady && !root.classList.contains('is-locked')) { return; }
+
+                root.classList.add('is-ready');
+                root.classList.remove('is-locked', 'is-arriving');
+
+                if (revealReady) {
+                    root.classList.remove('reveal-fallback', 'reveal-none');
+                } else {
+                    root.classList.add('reveal-fallback', 'reveal-none');
                 }
-            }, 2500);
+                var body = document.body;
+                if (body) { body.classList.remove('is-locked'); body.style.overflow = ''; }
+                var loader = document.querySelector('[data-loader]');
+                if (loader) { loader.style.display = 'none'; loader.remove(); }
+                var curtain = document.querySelector('[data-curtain]');
+                if (curtain) { curtain.style.display = 'none'; }
+                try { sessionStorage.setItem('subhan:intro', '1'); } catch (e) {}
+                document.dispatchEvent(new CustomEvent('intro:done'));
+                document.dispatchEvent(new CustomEvent('portfolio:ready'));
+            }, 4500);
         })();
     </script>
+
+    <noscript>
+        <style>
+            .loader,
+            .page-curtain,
+            .route-progress,
+            .warp-field,
+            .site-bg__grid { display: none !important; }
+        </style>
+    </noscript>
 </head>
 <body class="site">
     <a class="skip-link" href="#main">Skip to main content</a>
 
-    <div class="scroll-sentinel" id="page-top" data-scroll-sentinel aria-hidden="true"></div>
+    <x-preloader />
+
+    <div class="page-curtain" data-curtain aria-hidden="true"></div>
+
+    <div class="route-progress" data-route-progress aria-hidden="true">
+        <span class="route-progress__bar" data-route-progress-bar></span>
+    </div>
+
+    <div class="site-bg" aria-hidden="true">
+        <span class="site-bg__grid"></span>
+        <span class="site-bg__glow site-bg__glow--a"></span>
+        <span class="site-bg__glow site-bg__glow--b"></span>
+    </div>
+
+    {{-- One shared Warp Field renderer behind every public page. --}}
+    <div
+        class="warp-field"
+        data-warp-field
+        data-variant="streaks"
+        data-speed="15"
+        data-streak-opacity="0.60"
+        data-tile-opacity="0.90"
+        data-fov="75"
+        data-hue="0"
+        data-saturation="1"
+        data-brightness="1"
+        aria-hidden="true"
+    ></div>
 
     <x-nav />
 

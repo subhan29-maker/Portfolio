@@ -176,7 +176,7 @@ class ProjectManagementTest extends TestCase
             ->assertSee('Display position')
             ->assertSee('Cover image')
             ->assertSee('Gallery')
-            ->assertSee('Create project');
+            ->assertSee('Save Changes');
     }
 
     public function test_a_project_can_be_created_with_parsed_lists(): void
@@ -264,7 +264,7 @@ class ProjectManagementTest extends TestCase
             ->assertSee('Prefilled Project')
             ->assertSee('Shown in the field.')
             ->assertSee('Laravel, Redis')
-            ->assertSee('Save changes');
+            ->assertSee('Save Changes');
     }
 
     /*
@@ -273,13 +273,14 @@ class ProjectManagementTest extends TestCase
     |------------------------------------------------------------------
     */
 
-    public function test_a_title_is_required(): void
+    public function test_a_project_can_be_saved_without_a_title(): void
     {
         $this->actingAs($this->admin())
             ->post(route('admin.projects.store'), ['status' => 'draft'])
-            ->assertSessionHasErrors('title');
+            ->assertSessionHasNoErrors();
 
-        $this->assertDatabaseCount('projects', 0);
+        $this->assertDatabaseCount('projects', 1);
+        $this->assertSame('', Project::query()->firstOrFail()->title);
     }
 
     public function test_a_status_is_required(): void
@@ -357,12 +358,12 @@ class ProjectManagementTest extends TestCase
         $this->actingAs($this->admin())
             ->from(route('admin.projects.create'))
             ->post(route('admin.projects.store'), [
-                'title' => '',
-                'status' => 'draft',
+                'title' => 'Kept title',
+                'status' => 'not-a-status',
                 'summary' => 'Kept safe for the next attempt.',
             ])
             ->assertRedirect(route('admin.projects.create'))
-            ->assertSessionHasErrors('title')
+            ->assertSessionHasErrors('status')
             ->assertSessionHasInput('summary', 'Kept safe for the next attempt.');
     }
 
@@ -435,6 +436,21 @@ class ProjectManagementTest extends TestCase
         $slugs = app(ProjectRepository::class)->all()->pluck('slug');
 
         $this->assertSame(['first', 'second', 'third'], $slugs->all());
+    }
+
+    public function test_projects_can_be_reordered_from_the_dashboard(): void
+    {
+        $first = Project::factory()->published()->create(['title' => 'First', 'sort_order' => 1]);
+        $second = Project::factory()->published()->create(['title' => 'Second', 'sort_order' => 2]);
+        $third = Project::factory()->published()->create(['title' => 'Third', 'sort_order' => 3]);
+
+        $this->actingAs($this->admin())
+            ->patch(route('admin.projects.move', [$third, 'up']))
+            ->assertRedirect();
+
+        $this->assertSame(1, (int) $first->fresh()->sort_order);
+        $this->assertSame(3, (int) $second->fresh()->sort_order);
+        $this->assertSame(2, (int) $third->fresh()->sort_order);
     }
 
     /*

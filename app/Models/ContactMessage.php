@@ -33,10 +33,17 @@ class ContactMessage extends Model
     protected function casts(): array
     {
         return [
-            'budget' => BudgetRange::class,
             'notified_owner' => 'boolean',
             'read_at' => 'datetime',
         ];
+    }
+
+    /**
+     * A friendly label for predefined bands, or the visitor's custom text.
+     */
+    public function budgetLabel(): ?string
+    {
+        return BudgetRange::labelFor($this->budget);
     }
 
     public function isRead(): bool

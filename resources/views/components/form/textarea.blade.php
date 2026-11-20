@@ -6,6 +6,7 @@
     'required' => false,
     'placeholder' => null,
     'rows' => 6,
+    'floating' => false,
 ])
 
 @php
@@ -14,27 +15,54 @@
         filled($hint) ? $name.'-hint' : null,
         $hasError ? $name.'-error' : null,
     ])->filter()->implode(' ');
+
+    $controlPlaceholder = $floating
+        ? (filled($placeholder) ? $placeholder : ' ')
+        : $placeholder;
 @endphp
 
-<div class="field {{ $hasError ? 'field--invalid' : '' }}">
-    <label class="field__label" for="{{ $name }}">
-        {{ $label }}
-        @unless ($required)
-            <span class="field__optional">optional</span>
-        @endunless
-    </label>
+<div class="field {{ $floating ? 'field--float' : '' }} {{ $hasError ? 'field--invalid' : '' }}">
+    @if ($floating)
+        <div class="field__float">
+            <textarea
+                class="field__control textarea"
+                id="{{ $name }}"
+                name="{{ $name }}"
+                rows="{{ $rows }}"
+                placeholder="{{ $controlPlaceholder }}"
+                @if ($required) required @endif
+                @if ($hasError) aria-invalid="true" @endif
+                @if (filled($describedBy)) aria-describedby="{{ $describedBy }}" @endif
+                {{ $attributes }}
+            >{{ old($name, $value) }}</textarea>
 
-    <textarea
-        class="field__control field__control--textarea"
-        id="{{ $name }}"
-        name="{{ $name }}"
-        rows="{{ $rows }}"
-        @if ($required) required @endif
-        @if (filled($placeholder)) placeholder="{{ $placeholder }}" @endif
-        @if ($hasError) aria-invalid="true" @endif
-        @if (filled($describedBy)) aria-describedby="{{ $describedBy }}" @endif
-        {{ $attributes }}
-    >{{ old($name, $value) }}</textarea>
+            <label class="field__label field__label--float" for="{{ $name }}">
+                {{ $label }}
+                @unless ($required)
+                    <span class="field__optional">optional</span>
+                @endunless
+            </label>
+        </div>
+    @else
+        <label class="field__label" for="{{ $name }}">
+            {{ $label }}
+            @unless ($required)
+                <span class="field__optional">optional</span>
+            @endunless
+        </label>
+
+        <textarea
+            class="field__control textarea"
+            id="{{ $name }}"
+            name="{{ $name }}"
+            rows="{{ $rows }}"
+            @if ($required) required @endif
+            @if (filled($placeholder)) placeholder="{{ $placeholder }}" @endif
+            @if ($hasError) aria-invalid="true" @endif
+            @if (filled($describedBy)) aria-describedby="{{ $describedBy }}" @endif
+            {{ $attributes }}
+        >{{ old($name, $value) }}</textarea>
+    @endif
 
     @if (filled($hint))
         <p class="field__hint" id="{{ $name }}-hint">{{ $hint }}</p>

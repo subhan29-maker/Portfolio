@@ -61,6 +61,26 @@ php -S 127.0.0.1:8000 -t . ..\vendor\laravel\framework\src\Illuminate\Foundation
 > (`http://localhost:8000` in `.env`), so `127.0.0.1` would mix hosts. Before deploying,
 > set `APP_URL` to the real domain.
 
+### Large profile uploads
+
+The profile form accepts JPG, PNG and WebP files up to 20 MB. PHP must allow at
+least `upload_max_filesize=20M` and `post_max_size=25M`, with enough
+`memory_limit` for GD to resize large photos (256 MB is recommended).
+`public/.user.ini` supplies those values for CGI/FastCGI; for the built-in
+server use `serve-with-upload-limits.cmd` instead of a bare `php -S` command.
+Restart PHP-FPM, Apache or the built-in server after changing these values.
+
+### Profile background removal
+
+Portrait uploads are processed locally with PHP/GD during the upload. A plain
+studio-style background becomes a genuinely transparent PNG, while the untouched
+upload is kept under `storage/app/public/profile/originals/` as a fallback. The
+public pages then blend the cutout into the existing animated background without
+the old frame. Screenshots, wide images, busy backgrounds and images smaller than
+96 px keep their original opaque background rather than risk removing meaningful
+content. No external service, API key or paid API is used; if GD is unavailable or
+segmentation fails, the optimized original is shown instead.
+
 ## Seed content (optional)
 
 ```powershell

@@ -1,0 +1,252 @@
+/* ==========================================================================
+   CMS content screens
+   Small additions used by the Home, About, Contact, Footer, Skills,
+   Experience and Navigation editors. Everything else comes from the shared
+   admin cards, tables, badges and form fields.
+   ========================================================================== */
+
+.admin-form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: 1.5rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--line);
+}
+
+.admin-preview-frame {
+    overflow: hidden;
+    margin-bottom: 1rem;
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+    background: var(--ink-raise);
+    aspect-ratio: 4 / 5;
+}
+
+.admin-preview-frame img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center top;
+}
+
+.admin-card__title .badge {
+    margin-left: 0.4rem;
+    vertical-align: middle;
+}
+
+.admin-card__body > .btn:first-child {
+    margin-top: 0;
+}
+
+.admin-card__body > .btn + .btn {
+    margin-left: 0.35rem;
+}
+
+/* --------------------------------------------------------------------------
+   Save system
+   Every editable screen gets the same sticky save bar, live dirty state and
+   inline bulk editor controls. The bar is server-rendered on list pages and
+   added by admin.js to the existing edit/create forms.
+   -------------------------------------------------------------------------- */
+
+.admin-save-bar {
+    position: sticky;
+    top: 80px;
+    z-index: 15;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 18px;
+    margin-bottom: 1.25rem;
+    padding: 13px 16px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-md);
+    background:
+        linear-gradient(165deg, rgba(255, 255, 255, 0.035), transparent 55%),
+        rgba(13, 16, 26, 0.94);
+    box-shadow: var(--shadow-soft);
+    backdrop-filter: blur(14px);
+}
+
+.admin-save-bar__status {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.admin-save-bar__dot {
+    width: 8px;
+    height: 8px;
+    flex: none;
+    border-radius: 50%;
+    background: var(--acid);
+    box-shadow: 0 0 0 4px rgba(200, 244, 90, 0.1);
+}
+
+.admin-save-bar[data-state="dirty"] .admin-save-bar__dot {
+    background: var(--coral);
+    box-shadow: 0 0 0 4px rgba(255, 143, 107, 0.12);
+}
+
+.admin-save-bar[data-state="saving"] .admin-save-bar__dot {
+    background: var(--cyan);
+    box-shadow: 0 0 0 4px rgba(126, 231, 255, 0.12);
+    animation: status-pulse 1.2s var(--ease-out) infinite;
+}
+
+.admin-save-bar[data-state="saved"] .admin-save-bar__dot {
+    background: var(--acid);
+    box-shadow: 0 0 0 4px rgba(200, 244, 90, 0.18);
+}
+
+.admin-save-bar[data-state="error"] .admin-save-bar__dot {
+    background: var(--coral);
+    box-shadow: 0 0 0 4px rgba(255, 143, 107, 0.18);
+}
+
+.admin-save-bar__actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-left: auto;
+}
+
+.admin-save-bar .btn[disabled] {
+    cursor: wait;
+    opacity: 0.72;
+}
+
+/* Inline bulk editors on the Skills, Experience, Navigation and Projects lists */
+
+.admin-bulk-panel {
+    border-top: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.012);
+}
+
+.admin-bulk-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(110px, 0.7fr) minmax(130px, 0.8fr);
+    gap: 14px;
+}
+
+.admin-bulk-grid__wide {
+    grid-column: 1 / -1;
+}
+
+.admin-table--bulk {
+    min-width: 980px;
+}
+
+.admin-table--bulk td {
+    vertical-align: top;
+}
+
+.admin-table__input {
+    min-height: 38px;
+    padding: 8px 10px;
+    border-radius: var(--r-sm);
+    font-size: 0.82rem;
+}
+
+.admin-table__input--tight {
+    margin-top: 6px;
+}
+
+.admin-table__textarea {
+    min-height: 62px;
+}
+
+.admin-table--bulk .field__error {
+    margin-top: 4px;
+    font-size: 0.7rem;
+}
+
+.admin-bulk-date {
+    display: grid;
+    gap: 6px;
+}
+
+.admin-bulk-checks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 8px;
+}
+
+.admin-checkbox--inline {
+    align-items: center;
+    gap: 6px;
+}
+
+.admin-checkbox--inline input {
+    margin-top: 0;
+}
+
+@media (max-width: 1080px) {
+    .admin-save-bar {
+        top: 70px;
+    }
+}
+
+@media (max-width: 720px) {
+    .admin-form-actions {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .admin-form-actions .btn {
+        justify-content: center;
+        width: 100%;
+    }
+
+    .admin-bulk-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .admin-bulk-grid__wide {
+        grid-column: auto;
+    }
+
+    .admin-table--bulk {
+        min-width: 0;
+    }
+
+    .admin-table--bulk td {
+        flex-wrap: wrap;
+    }
+
+    .admin-table--bulk td > .admin-table__input,
+    .admin-table--bulk td > .admin-table__textarea,
+    .admin-table--bulk td > .admin-bulk-date,
+    .admin-table--bulk td > .admin-bulk-checks {
+        flex: 1 1 100%;
+    }
+
+    .admin-save-bar {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .admin-save-bar__actions {
+        margin-left: 0;
+    }
+
+    .admin-save-bar__actions .btn {
+        justify-content: center;
+        width: 100%;
+    }
+}
+
+@media (max-width: 599px) {
+    .admin-save-bar {
+        position: static;
+    }
+}

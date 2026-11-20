@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Models\Setting;
 use App\Models\User;
+use App\Support\PortfolioSettings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -42,7 +44,7 @@ class ProfileDetailsTest extends TestCase
             ->assertSee('Contact & social links')
             ->assertSee((string) config('portfolio.profile.name'))
             ->assertSee((string) config('portfolio.profile.role'))
-            ->assertSee('Save profile');
+            ->assertSee('Save Changes');
     }
 
     public function test_saved_details_replace_the_hardcoded_identity_content(): void
@@ -73,6 +75,23 @@ class ProfileDetailsTest extends TestCase
             ->assertOk()
             ->assertSee('Skills and tools Aurangzeb Khan works with:', false)
             ->assertDontSee((string) config('portfolio.profile.name'), false);
+    }
+
+    public function test_older_saved_details_without_every_key_still_render(): void
+    {
+        // Older installations may have stored the profile before a newer key
+        // (WhatsApp, for example) existed. A missing key must fall back to the
+        // configured/default value instead of hiding the whole saved profile.
+        Setting::put(PortfolioSettings::PROFILE_DETAILS, json_encode([
+            'name' => 'Legacy Name',
+            'role' => 'Developer',
+            'email' => 'legacy@example.com',
+        ], JSON_UNESCAPED_SLASHES));
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('Legacy Name')
+            ->assertSee('legacy@example.com');
     }
 
     public function test_clearing_a_contact_detail_hides_it(): void
@@ -124,14 +143,23 @@ class ProfileDetailsTest extends TestCase
             ->assertSessionHasErrors(['github', 'linkedin', 'x']);
     }
 
-    public function test_name_and_role_are_required(): void
+    public function test_name_and_role_can_be_cleared_and_disappear_from_the_public_site(): void
     {
-        $this->actingAs($this->admin())
-            ->put(route('admin.profile.update'), [
-                'name' => '',
-                'role' => '',
-            ])
-            ->assertSessionHasErrors(['name', 'role']);
+        $this->saveDetails(['name' => 'Clearable Name', 'role' => 'Clearable Role']);
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSeeText('Clearable Name')
+            ->assertSeeText('Clearable Role');
+
+        $this->saveDetails(['name' => '', 'role' => '']);
+
+        $this->assertSame('', json_decode((string) Setting::get(PortfolioSettings::PROFILE_DETAILS), true)['name']);
+
+        $this->get('/')
+            ->assertOk()
+            ->assertDontSeeText('Clearable Name')
+            ->assertDontSeeText('Clearable Role');
     }
 
     public function test_the_dashboard_is_not_linked_from_the_public_pages(): void

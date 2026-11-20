@@ -3,17 +3,22 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\ProjectStatus;
+use App\Http\Controllers\Admin\Concerns\ReordersRecords;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\ProjectBulkRequest;
 use App\Http\Requests\ProjectRequest;
 use App\Models\Project;
 use App\Services\ProjectMediaService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class ProjectController extends Controller
 {
+    use ReordersRecords;
+
     public function __construct(
         private ProjectMediaService $media,
     ) {}
@@ -76,7 +81,8 @@ class ProjectController extends Controller
 
         return redirect()
             ->route('admin.projects.edit', $project)
-            ->with('status', 'Project "'.$project->title.'" was created.');
+            ->with('status', 'Project "'.$project->title.'" was created.')
+            ->with('saved', true);
     }
 
     public function show(Project $project): View
@@ -131,7 +137,35 @@ class ProjectController extends Controller
 
         return redirect()
             ->route('admin.projects.edit', $project)
-            ->with('status', 'Project "'.$project->title.'" was updated.');
+            ->with('status', 'Project "'.$project->title.'" was updated.')
+            ->with('saved', true);
+    }
+
+    /**
+     * Save the inline project-library edits in one transaction.
+     */
+    public function bulkUpdate(ProjectBulkRequest $request): RedirectResponse
+    {
+        $data = $request->validated();
+
+        DB::transaction(function () use ($data): void {
+            foreach ((array) ($data['projects'] ?? []) as $row) {
+                $project = Project::query()->find($row['id']);
+
+                $project?->update([
+                    'title' => $row['title'] ?? '',
+                    'summary' => $row['summary'] ?? '',
+                    'status' => ProjectStatus::from($row['status']),
+                    'is_featured' => (bool) $row['is_featured'],
+                    'sort_order' => (int) $row['sort_order'],
+                ]);
+            }
+        });
+
+        return redirect()
+            ->route('admin.projects.index')
+            ->with('status', 'The project library was saved.')
+            ->with('saved', true);
     }
 
     public function publish(Project $project): RedirectResponse
@@ -149,6 +183,13 @@ class ProjectController extends Controller
         $project->update(['status' => ProjectStatus::Unpublished]);
 
         return back()->with('status', 'Project "'.$project->title.'" was unpublished.');
+    }
+
+    public function move(Project $project, string $direction): RedirectResponse
+    {
+        $this->moveRecord($project, $direction);
+
+        return back()->with('status', 'Project order updated.');
     }
 
     public function destroyGalleryImage(Project $project, int $index): RedirectResponse

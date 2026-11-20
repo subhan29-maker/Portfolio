@@ -3,189 +3,328 @@
 @section('meta_description', $profile['name'].' is a full-stack developer building responsive, database-driven web applications with HTML, CSS, JavaScript, PHP and Laravel.')
 
 @section('content')
-    {{--
-        Decorative 3D stage: perspective floor grid, ambient orbs, orbit rings
-        and a drifting wireframe. Pure presentation — every layer is aria-hidden
-        and pointer-inert, and modules/depth.js only nudges their depth offsets.
-    --}}
-    <section class="hero hero--spatial" data-parallax-root>
-        <div class="hero__stage" aria-hidden="true">
-            <span class="hero__grid" data-depth="0.4"></span>
-            <span class="hero__orb hero__orb--a" data-depth="1.6"></span>
-            <span class="hero__orb hero__orb--b" data-depth="2.6"></span>
-            <span class="hero__ring hero__ring--a" data-depth="3.0"></span>
-            <span class="hero__ring hero__ring--b" data-depth="2.1"></span>
-            <span class="hero__diamond" data-depth="2.4"><span></span></span>
-            <span class="hero__mesh" data-depth="0.9"></span>
-            <span class="hero__beam" data-depth="1.2"></span>
-        </div>
+    @php
+        $skillWords = collect($skillGroups)
+            ->flatMap(fn ($group) => collect($group['items'] ?? [])->pluck('name'))
+            ->unique()
+            ->values()
+            ->all();
+        $photoIsCutout = (bool) ($profile['photo_is_cutout'] ?? false);
+        $previewTitle = (string) ($aboutContent['preview_title'] ?? '');
+        $previewTitleHtml = str_replace(['&lt;em&gt;', '&lt;/em&gt;'], ['<em>', '</em>'], e($previewTitle));
+        $homeContactTitle = (string) ($contactContent['home_title'] ?? '');
+        $homeContactTitleHtml = str_replace(['&lt;em&gt;', '&lt;/em&gt;'], ['<em>', '</em>'], e($homeContactTitle));
+    @endphp
 
-        <div class="hero__glow" aria-hidden="true"></div>
+    <x-hero-orbit :featured-count="$projects->count()" />
 
-        <div class="container hero__inner hero__inner--split">
-            <div class="hero__content hero__content--asymmetric">
-                <p class="hero__eyebrow hero-anim hero-anim--up" data-depth="0.7">{{ $profile['hero_label'] }}</p>
-
-                <h1 class="hero__title" data-depth="1.2">
-                    <span class="hero__name hero-anim hero-anim--left">{{ $profile['name'] }}</span>
-                    <span class="hero__headline hero-anim hero-anim--up hero-anim--delay-3">{{ $profile['hero_headline'] }}</span>
-                </h1>
-
-                <p class="hero__lead hero-anim hero-anim--up hero-anim--delay-4" data-depth="0.9">{{ $profile['hero_lead'] }}</p>
-
-                <div class="hero__cta-row" data-depth="0.6">
-                    <div class="hero__actions">
-                        <a class="btn btn--primary hero-anim hero-anim--up hero-anim--delay-5" href="{{ route('projects.index') }}">
-                            <span class="btn__label">View projects</span>
-                            <x-icon name="arrow-right" />
-                        </a>
-                        <a class="btn btn--ghost hero-anim hero-anim--up hero-anim--delay-6" href="{{ route('contact') }}">
-                            <span class="btn__label">Contact me</span>
-                        </a>
-                    </div>
-
-                    @if (filled($profile['availability']))
-                        <div class="hero__status-pill hero-anim hero-anim--up hero-anim--delay-7">
-                            <span class="status-dot" aria-hidden="true"></span>
-                            {{ $profile['availability'] }}
-                        </div>
+    <section class="section about-preview" id="about" aria-labelledby="about-title">
+        <div class="container about-preview__grid">
+            <div class="about-preview__visual" data-reveal="left">
+                <figure class="about-preview__frame{{ $photoIsCutout ? ' about-preview__frame--cutout' : '' }}" data-tilt="2">
+                    <x-image
+                        :src="$profile['photo']"
+                        :alt="$profile['photo_alt']"
+                        fallback="images/profile/profile-placeholder.svg"
+                        :cutout="$photoIsCutout"
+                    />
+                    @if (filled($profile['name']) || filled($profile['role']) || filled($profile['availability'] ?? null))
+                        <figcaption class="about-preview__note">
+                            @if (filled($profile['name']) || filled($profile['role']))
+                                <span>
+                                    {{ $profile['name'] }}
+                                    @if (filled($profile['name']) && filled($profile['role'])) — @endif
+                                    {{ $profile['role'] }}
+                                </span>
+                            @endif
+                            @if (filled($profile['availability'] ?? null))
+                                <b>{{ $profile['availability'] }}</b>
+                            @endif
+                        </figcaption>
                     @endif
-                </div>
+                </figure>
+            </div>
 
-                @if (filled($technologies))
-                    <ul class="chip-list hero__chiplist hero-anim hero-anim--up hero-anim--delay-8" aria-label="Core technologies">
-                        @foreach ($technologies as $technology)
-                            <li class="chip">{{ $technology }}</li>
+            <div class="about-preview__copy">
+                @if (filled($aboutContent['preview_eyebrow'] ?? null))
+                    <p class="section-tag" data-reveal="up">{{ $aboutContent['preview_eyebrow'] }}</p>
+                @endif
+
+                @if (filled($previewTitle))
+                    <h2 class="about-preview__statement" id="about-title" data-split>
+                        {!! $previewTitleHtml !!}
+                    </h2>
+                @endif
+
+                @if (filled($aboutContent['preview_paragraphs'] ?? []))
+                    <div class="about-preview__body">
+                        @foreach ($aboutContent['preview_paragraphs'] as $paragraph)
+                            <p data-text-reveal @if ($loop->index > 0) data-reveal-delay="{{ $loop->index * 90 }}" @endif>
+                                {{ $paragraph }}
+                            </p>
                         @endforeach
-                    </ul>
+                    </div>
+                @endif
+
+                @if (filled($aboutContent['preview_stats'] ?? []))
+                    <dl class="about-stats" data-reveal="up" data-reveal-delay="140">
+                        @foreach ($aboutContent['preview_stats'] as $stat)
+                            <div class="about-stat">
+                                <dt class="about-stat__label">{{ $stat['label'] ?? '' }}</dt>
+                                <dd class="about-stat__value">
+                                    {{ $stat['value'] ?? '' }}
+                                    @if (filled($stat['suffix'] ?? null))
+                                        <span>{{ $stat['suffix'] }}</span>
+                                    @endif
+                                </dd>
+                            </div>
+                        @endforeach
+                    </dl>
+                @endif
+
+                @if (filled($aboutContent['preview_journey_label'] ?? null) || filled($aboutContent['preview_contact_label'] ?? null))
+                    <div class="about-preview__actions" data-reveal="up" data-reveal-delay="180">
+                        @if (filled($aboutContent['preview_journey_label'] ?? null))
+                            <a class="btn btn--ghost" href="#experience">
+                                <span class="btn__label">{{ $aboutContent['preview_journey_label'] }}</span>
+                                <x-icon name="arrow-down" />
+                            </a>
+                        @endif
+                        @if (filled($aboutContent['preview_contact_label'] ?? null))
+                            <a class="link-arrow" href="#contact">
+                                {{ $aboutContent['preview_contact_label'] }}
+                                <x-icon name="arrow-up-right" class="icon--sm" />
+                            </a>
+                        @endif
+                    </div>
                 @endif
             </div>
+        </div>
+    </section>
 
-            <div class="hero__aside hero__aside--offset" data-depth="1.8">
-                <div class="hero__frame" data-tilt>
-                    <figure class="profile-card profile-card--hero hero-anim hero-anim--scale hero-anim--delay-2">
-                        <div class="profile-card__media">
-                            <x-image
-                                :src="$profile['photo']"
-                                :alt="$profile['photo_alt']"
-                                fallback="images/placeholder.svg"
-                                :priority="true"
-                                class="media__image--portrait"
-                            />
-                        </div>
-
-                        <div class="profile-card__scanline" aria-hidden="true"></div>
-                    </figure>
-
-                    <div class="hero__orbit hero__orbit--1" aria-hidden="true"></div>
-                    <div class="hero__orbit hero__orbit--2" aria-hidden="true"></div>
-                    <div class="hero__hud" aria-hidden="true">
-                        <span class="hero__hud-dot"></span>
-                        <span class="hero__hud-line"></span>
+    @if ($skillGroups !== [] || $technologies !== [])
+        <section class="skills-band" id="skills" aria-labelledby="skills-title">
+            <div class="container">
+                <div class="skills-band__head">
+                    <div>
+                        <p class="section-tag" data-reveal="up">The toolkit</p>
+                        <x-reveal-text as="h2" id="skills-title" class="skills-band__title">
+                            Tools I reach for, <em>every day</em>
+                        </x-reveal-text>
                     </div>
-                </div>
-            </div>
-        </div>
-    </section>
 
-    <x-tech-ticker :technologies="$technologies" />
-
-    <section class="section section--intro">
-        <div class="container intro-grid">
-            <div class="intro-grid__heading">
-                <x-section-heading
-                    eyebrow="What I do"
-                    title="Complete web applications, from interface to database"
-                    lead="I work across the whole request: the markup and styling a visitor sees, the JavaScript that makes it interactive, and the Laravel code that validates input and talks to the database."
-                />
-            </div>
-
-            <ul class="intro-list">
-                <li class="intro-list__item" data-reveal="left" data-reveal-delay="0">
-                    <span class="intro-list__icon" aria-hidden="true"><x-icon name="layout" /></span>
-                    <h3 class="intro-list__title">Frontend interfaces</h3>
-                    <p class="intro-list__text">
-                        Semantic HTML, modern CSS with Flexbox and Grid, and vanilla JavaScript for the
-                        interactive parts — built mobile-first and checked at every breakpoint.
-                    </p>
-                </li>
-                <li class="intro-list__item" data-reveal="left" data-reveal-delay="110">
-                    <span class="intro-list__icon" aria-hidden="true"><x-icon name="server" /></span>
-                    <h3 class="intro-list__title">Laravel backends</h3>
-                    <p class="intro-list__text">
-                        Routes, controllers, Blade views and Eloquent models, with server-side validation and
-                        clear separation between application logic and presentation.
-                    </p>
-                </li>
-                <li class="intro-list__item" data-reveal="left" data-reveal-delay="220">
-                    <span class="intro-list__icon" aria-hidden="true"><x-icon name="database" /></span>
-                    <h3 class="intro-list__title">Databases and caching</h3>
-                    <p class="intro-list__text">
-                        Relational schemas and queries in MySQL, and Redis for caching and lightweight
-                        key-value data where a round trip to the database is unnecessary.
-                    </p>
-                </li>
-            </ul>
-        </div>
-    </section>
-
-    <section class="section section--muted">
-        <div class="container">
-            <div class="section-header-row">
-                <x-section-heading
-                    eyebrow="Skills"
-                    title="The tools I build with"
-                    lead="Grouped by area rather than by score — here is what I actually work with day to day."
-                />
-                <a class="link-arrow" href="{{ route('skills') }}" data-reveal="right">
-                    All skills
-                    <x-icon name="arrow-right" class="icon--sm" />
-                </a>
-            </div>
-
-            <div class="skill-grid">
-                @foreach ($skillGroups as $index => $group)
-                    <x-skill-panel :group="$group" :delay="$index * 90" />
-                @endforeach
-            </div>
-        </div>
-    </section>
-
-    <section class="section">
-        <div class="container">
-            <div class="section-header-row">
-                <x-section-heading
-                    eyebrow="Selected work"
-                    title="Projects I'm building"
-                    lead="A small, honest selection. Each project page explains the problem, the features and the technologies involved."
-                />
-                <a class="link-arrow" href="{{ route('projects.index') }}" data-reveal="right">
-                    All projects
-                    <x-icon name="arrow-right" class="icon--sm" />
-                </a>
-            </div>
-
-            @if ($featuredProjects->isEmpty())
-                <div class="empty-state" data-reveal="up">
-                    <x-icon name="layers" class="empty-state__icon" />
-                    <h3 class="empty-state__title">Projects are on the way</h3>
-                    <p class="empty-state__text">
-                        I'm putting the finishing touches on write-ups for the applications I have been
-                        building. In the meantime, the skills page covers the technologies I work with.
-                    </p>
-                    <a class="btn btn--ghost btn--sm" href="{{ route('skills') }}">
-                        <span class="btn__label">View my skills</span>
+                    <a class="link-arrow" href="{{ route('skills') }}">
+                        All skills
+                        <x-icon name="arrow-up-right" class="icon--sm" />
                     </a>
                 </div>
-            @else
-                <div class="project-grid">
-                    @foreach ($featuredProjects as $project)
-                        <x-project-card :project="$project" :delay="$loop->index * 90" />
-                    @endforeach
+            </div>
+
+            @if ($technologies !== [])
+                <x-skill-marquee :items="$technologies" direction="left" :speed="66" />
+            @endif
+            @if ($skillWords !== [])
+                <x-skill-marquee :items="$skillWords" direction="right" :speed="52" :outline="true" />
+            @endif
+
+            @if ($technologies !== [] || $skillWords !== [])
+                <p class="sr-only">
+                    @if ($technologies !== [])
+                        Technologies I work with: {{ implode(', ', $technologies) }}.
+                    @endif
+                    @if ($skillWords !== [])
+                        Capabilities: {{ implode(', ', $skillWords) }}.
+                    @endif
+                </p>
+            @endif
+
+            @if ($skillGroups !== [])
+                <div class="container">
+                    <ul class="capability-list">
+                        @foreach ($skillGroups as $index => $group)
+                        <li class="capability" data-reveal="up" data-reveal-delay="{{ $index * 80 }}">
+                            <span class="capability__index" aria-hidden="true">{{ str_pad((string) ($index + 1), 2, '0', STR_PAD_LEFT) }}</span>
+
+                            <div class="capability__body">
+                                @if (filled($group['title'] ?? null))
+                                    <div class="capability__head">
+                                        <span class="capability__icon" aria-hidden="true">
+                                            <x-icon :name="$group['icon'] ?? 'sparkle'" />
+                                        </span>
+                                        <h3 class="capability__title" data-split>{{ $group['title'] }}</h3>
+                                    </div>
+                                @endif
+
+                                @if (filled($group['summary'] ?? null))
+                                    <p class="capability__summary" data-text-reveal>{{ $group['summary'] }}</p>
+                                @endif
+
+                                @if (filled($group['items'] ?? []))
+                                    <ul class="capability__items" aria-label="{{ $group['title'] ?? 'Skills' }}">
+                                        @foreach ($group['items'] as $item)
+                                            <li>
+                                                <x-skill-pill :name="$item['name']" />
+                                            </li>
+                                        @endforeach
+                                    </ul>
+                                @endif
+                            </div>
+                        </li>
+                        @endforeach
+                    </ul>
+
+                    <div class="skills-band__foot">
+                        <p data-text-reveal>
+                            Grouped by area, not ranked by percentage. The skills page explains how the pieces fit together
+                            in a real Laravel project.
+                        </p>
+                        <span class="mono muted">{{ str_pad((string) count($skillWords), 2, '0', STR_PAD_LEFT) }} capabilities</span>
+                    </div>
                 </div>
+            @endif
+        </section>
+    @endif
+
+    <section class="section experience" id="experience" aria-labelledby="experience-title">
+        <div class="container experience__grid">
+            @if (filled($aboutContent['journey_eyebrow'] ?? null) || filled($aboutContent['journey_title'] ?? null) || filled($aboutContent['journey_lead'] ?? null) || filled($aboutContent['journey_link_label'] ?? null))
+                <div class="experience__intro">
+                    @if (filled($aboutContent['journey_eyebrow'] ?? null))
+                        <p class="section-tag" data-reveal="up">{{ $aboutContent['journey_eyebrow'] }}</p>
+                    @endif
+                    @if (filled($aboutContent['journey_title'] ?? null))
+                        <h2 class="experience__title" id="experience-title" data-split>
+                            {{ $aboutContent['journey_title'] }}
+                        </h2>
+                    @endif
+                    @if (filled($aboutContent['journey_lead'] ?? null))
+                        <p class="experience__lead" data-text-reveal>
+                            {{ $aboutContent['journey_lead'] }}
+                        </p>
+                    @endif
+                    @if (filled($aboutContent['journey_link_label'] ?? null))
+                        <a class="link-arrow" href="#projects" data-reveal="up">
+                            {{ $aboutContent['journey_link_label'] }}
+                            <x-icon name="arrow-up-right" class="icon--sm" />
+                        </a>
+                    @endif
+                </div>
+            @endif
+
+            @if ($experiences !== [])
+                <ol class="experience-list">
+                    @foreach ($experiences as $index => $experience)
+                        <li class="experience-item" data-reveal="up" @if ($index > 0) data-reveal-delay="{{ min($index * 120, 360) }}" @endif>
+                            <span class="experience-item__index" aria-hidden="true">{{ str_pad((string) ($index + 1), 2, '0', STR_PAD_LEFT) }}</span>
+                            <div class="experience-item__body">
+                                @if (filled($experience['step']) || filled($experience['company']) || filled($experience['period']))
+                                    <p class="experience-item__step">
+                                        {{ $experience['step'] }}
+                                        @if (filled($experience['company']))
+                                            <span>· {{ $experience['company'] }}</span>
+                                        @endif
+                                        @if (filled($experience['period']))
+                                            <span>· {{ $experience['period'] }}</span>
+                                        @endif
+                                    </p>
+                                @endif
+                                @if (filled($experience['title']))
+                                    <h3 class="experience-item__title" data-split>{{ $experience['title'] }}</h3>
+                                @endif
+                                @if (filled($experience['description']))
+                                    <p class="experience-item__text" data-text-reveal>
+                                        {{ $experience['description'] }}
+                                    </p>
+                                @endif
+                            </div>
+                        </li>
+                    @endforeach
+                </ol>
             @endif
         </div>
     </section>
 
-    <x-cta />
+    @if ($projects->isNotEmpty())
+        <section class="section work-showcase" id="projects" aria-labelledby="projects-title">
+            <div class="container">
+                <div class="section-head">
+                    <div class="section-head__copy">
+                        <p class="section-tag" data-reveal="up">Selected work</p>
+                        <x-reveal-text
+                            as="h2"
+                            id="projects-title"
+                            class="section-head__title"
+                            text="Applications, not just screenshots."
+                        />
+                        <p class="section-head__lead" data-text-reveal>
+                            A closer look at what I have been building — the problem, the decisions and the technologies
+                            behind each one.
+                        </p>
+                    </div>
+                    <div class="section-head__side work-showcase__side">
+                        <span class="mono muted">{{ str_pad((string) $projects->count(), 2, '0', STR_PAD_LEFT) }} projects</span>
+                        <a class="link-arrow" href="{{ route('projects.index') }}">
+                            All projects
+                            <x-icon name="arrow-up-right" class="icon--sm" />
+                        </a>
+                    </div>
+                </div>
+
+                <x-project-showcase :projects="$projects" />
+            </div>
+        </section>
+    @endif
+
+    <section class="section home-contact" id="contact" aria-labelledby="contact-title">
+        <div class="container home-contact__grid">
+            <div class="home-contact__intro" data-reveal="left">
+                @if (filled($contactContent['home_eyebrow'] ?? null))
+                    <p class="section-tag">{{ $contactContent['home_eyebrow'] }}</p>
+                @endif
+                @if (filled($homeContactTitle))
+                    <h2 class="home-contact__title" id="contact-title" data-split>
+                        {!! $homeContactTitleHtml !!}
+                    </h2>
+                @endif
+                @if (filled($contactContent['home_lead'] ?? null))
+                    <p class="home-contact__lead" data-text-reveal>
+                        {{ $contactContent['home_lead'] }}
+                    </p>
+                @endif
+
+                @include('partials.contact-channels')
+
+                @if (filled($profile['socials'] ?? []))
+                    <div class="home-contact__socials">
+                        @foreach ($profile['socials'] as $social)
+                            <a class="tag" href="{{ $social['url'] }}" target="_blank" rel="noopener noreferrer">
+                                <x-icon :name="$social['icon']" class="icon--sm" />
+                                {{ $social['label'] }}
+                            </a>
+                        @endforeach
+                    </div>
+                @endif
+            </div>
+
+            <div class="home-contact__form" data-reveal="right">
+                @if (filled($contactContent['home_form_eyebrow'] ?? null) || filled($contactContent['home_form_title'] ?? null) || filled($contactContent['home_form_lead'] ?? null))
+                    <header class="home-contact__form-head">
+                        @if (filled($contactContent['home_form_eyebrow'] ?? null))
+                            <p class="section-tag">{{ $contactContent['home_form_eyebrow'] }}</p>
+                        @endif
+                        @if (filled($contactContent['home_form_title'] ?? null))
+                            <h3 data-split>{{ $contactContent['home_form_title'] }}</h3>
+                        @endif
+                        @if (filled($contactContent['home_form_lead'] ?? null))
+                            <p data-text-reveal>
+                                {{ $contactContent['home_form_lead'] }}
+                            </p>
+                        @endif
+                    </header>
+                @endif
+
+                @include('partials.contact-form')
+            </div>
+        </div>
+    </section>
 @endsection

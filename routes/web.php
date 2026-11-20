@@ -1,8 +1,17 @@
 <?php
 
+use App\Http\Controllers\Admin\AboutController;
+use App\Http\Controllers\Admin\ContactContentController;
+use App\Http\Controllers\Admin\ContactMessageController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\ExperienceController;
+use App\Http\Controllers\Admin\FooterController;
+use App\Http\Controllers\Admin\HomeController;
+use App\Http\Controllers\Admin\NavigationItemController;
 use App\Http\Controllers\Admin\ProfileController;
 use App\Http\Controllers\Admin\ProjectController as AdminProjectController;
+use App\Http\Controllers\Admin\SkillCategoryController;
+use App\Http\Controllers\Admin\SkillController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\PageController;
@@ -73,23 +82,93 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile/picture', [ProfileController::class, 'destroyPicture'])->name('profile.picture.destroy');
 
-    Route::get('messages', [\App\Http\Controllers\Admin\ContactMessageController::class, 'index'])->name('messages.index');
-    Route::get('messages/{message}', [\App\Http\Controllers\Admin\ContactMessageController::class, 'show'])->name('messages.show');
-    Route::post('messages/{message}/reply', [\App\Http\Controllers\Admin\ContactMessageController::class,'reply',])->name('messages.reply');
-    Route::post('messages/{message}/read', [\App\Http\Controllers\Admin\ContactMessageController::class, 'markRead'])->name('messages.read');
-    Route::post('messages/{message}/unread', [\App\Http\Controllers\Admin\ContactMessageController::class, 'markUnread'])->name('messages.unread');
-    Route::patch('messages/{message}/status', [\App\Http\Controllers\Admin\ContactMessageController::class, 'updateStatus'])->name('messages.status');
-    Route::delete('messages/{message}', [\App\Http\Controllers\Admin\ContactMessageController::class, 'destroy'])->name('messages.destroy');
+    // Home / Hero
+    Route::get('home', [HomeController::class, 'edit'])->name('home.edit');
+    Route::put('home', [HomeController::class, 'update'])->name('home.update');
+
+    // About page content
+    Route::get('about', [AboutController::class, 'edit'])->name('about.edit');
+    Route::put('about', [AboutController::class, 'update'])->name('about.update');
+
+    // Contact page and homepage contact copy
+    Route::get('contact', [ContactContentController::class, 'edit'])->name('contact.edit');
+    Route::put('contact', [ContactContentController::class, 'update'])->name('contact.update');
+
+    // Footer identity and links (shared with the profile details)
+    Route::get('footer', [FooterController::class, 'edit'])->name('footer.edit');
+    Route::put('footer', [FooterController::class, 'update'])->name('footer.update');
+
+    // Skills
+    Route::get('skills', [SkillController::class, 'index'])->name('skills.index');
+    Route::get('skills/create', [SkillController::class, 'create'])->name('skills.create');
+    Route::post('skills', [SkillController::class, 'store'])->name('skills.store');
+    Route::put('skills/bulk', [SkillController::class, 'bulkUpdate'])->name('skills.bulk');
+    Route::get('skills/{skill}/edit', [SkillController::class, 'edit'])->name('skills.edit');
+    Route::put('skills/{skill}', [SkillController::class, 'update'])->name('skills.update');
+    Route::patch('skills/{skill}/toggle', [SkillController::class, 'toggle'])->name('skills.toggle');
+    Route::patch('skills/{skill}/move/{direction}', [SkillController::class, 'move'])
+        ->whereIn('direction', ['up', 'down'])
+        ->name('skills.move');
+    Route::delete('skills/{skill}', [SkillController::class, 'destroy'])->name('skills.destroy');
+
+    // Skill categories
+    Route::get('skill-categories/create', [SkillCategoryController::class, 'create'])->name('skill-categories.create');
+    Route::post('skill-categories', [SkillCategoryController::class, 'store'])->name('skill-categories.store');
+    Route::get('skill-categories/{category}/edit', [SkillCategoryController::class, 'edit'])->name('skill-categories.edit');
+    Route::put('skill-categories/{category}', [SkillCategoryController::class, 'update'])->name('skill-categories.update');
+    Route::patch('skill-categories/{category}/toggle', [SkillCategoryController::class, 'toggle'])->name('skill-categories.toggle');
+    Route::patch('skill-categories/{category}/move/{direction}', [SkillCategoryController::class, 'move'])
+        ->whereIn('direction', ['up', 'down'])
+        ->name('skill-categories.move');
+    Route::delete('skill-categories/{category}', [SkillCategoryController::class, 'destroy'])->name('skill-categories.destroy');
+
+    // Experience timeline
+    Route::get('experience', [ExperienceController::class, 'index'])->name('experience.index');
+    Route::get('experience/create', [ExperienceController::class, 'create'])->name('experience.create');
+    Route::post('experience', [ExperienceController::class, 'store'])->name('experience.store');
+    Route::put('experience/bulk', [ExperienceController::class, 'bulkUpdate'])->name('experience.bulk');
+    Route::get('experience/{experience}/edit', [ExperienceController::class, 'edit'])->name('experience.edit');
+    Route::put('experience/{experience}', [ExperienceController::class, 'update'])->name('experience.update');
+    Route::patch('experience/{experience}/toggle', [ExperienceController::class, 'toggle'])->name('experience.toggle');
+    Route::patch('experience/{experience}/move/{direction}', [ExperienceController::class, 'move'])
+        ->whereIn('direction', ['up', 'down'])
+        ->name('experience.move');
+    Route::delete('experience/{experience}', [ExperienceController::class, 'destroy'])->name('experience.destroy');
+
+    // Public navigation
+    Route::get('navigation', [NavigationItemController::class, 'index'])->name('navigation.index');
+    Route::get('navigation/create', [NavigationItemController::class, 'create'])->name('navigation.create');
+    Route::post('navigation', [NavigationItemController::class, 'store'])->name('navigation.store');
+    Route::put('navigation/bulk', [NavigationItemController::class, 'bulkUpdate'])->name('navigation.bulk');
+    Route::get('navigation/{item}/edit', [NavigationItemController::class, 'edit'])->name('navigation.edit');
+    Route::put('navigation/{item}', [NavigationItemController::class, 'update'])->name('navigation.update');
+    Route::patch('navigation/{item}/toggle', [NavigationItemController::class, 'toggle'])->name('navigation.toggle');
+    Route::patch('navigation/{item}/move/{direction}', [NavigationItemController::class, 'move'])
+        ->whereIn('direction', ['up', 'down'])
+        ->name('navigation.move');
+    Route::delete('navigation/{item}', [NavigationItemController::class, 'destroy'])->name('navigation.destroy');
+
+    Route::get('messages', [ContactMessageController::class, 'index'])->name('messages.index');
+    Route::get('messages/{message}', [ContactMessageController::class, 'show'])->name('messages.show');
+    Route::post('messages/{message}/reply', [ContactMessageController::class, 'reply'])->name('messages.reply');
+    Route::post('messages/{message}/read', [ContactMessageController::class, 'markRead'])->name('messages.read');
+    Route::post('messages/{message}/unread', [ContactMessageController::class, 'markUnread'])->name('messages.unread');
+    Route::patch('messages/{message}/status', [ContactMessageController::class, 'updateStatus'])->name('messages.status');
+    Route::delete('messages/{message}', [ContactMessageController::class, 'destroy'])->name('messages.destroy');
 
     Route::get('projects', [AdminProjectController::class, 'index'])->name('projects.index');
     Route::get('projects/create', [AdminProjectController::class, 'create'])->name('projects.create');
     Route::post('projects', [AdminProjectController::class, 'store'])->name('projects.store');
+    Route::put('projects/bulk', [AdminProjectController::class, 'bulkUpdate'])->name('projects.bulk');
     Route::get('projects/{project}', [AdminProjectController::class, 'show'])->name('projects.show');
     Route::get('projects/{project}/edit', [AdminProjectController::class, 'edit'])->name('projects.edit');
     Route::put('projects/{project}', [AdminProjectController::class, 'update'])->name('projects.update');
 
     Route::patch('projects/{project}/publish', [AdminProjectController::class, 'publish'])->name('projects.publish');
     Route::patch('projects/{project}/unpublish', [AdminProjectController::class, 'unpublish'])->name('projects.unpublish');
+    Route::patch('projects/{project}/move/{direction}', [AdminProjectController::class, 'move'])
+        ->whereIn('direction', ['up', 'down'])
+        ->name('projects.move');
 
     Route::delete('projects/{project}/gallery/{index}', [AdminProjectController::class, 'destroyGalleryImage'])
         ->whereNumber('index')

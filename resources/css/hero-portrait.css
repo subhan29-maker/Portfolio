@@ -1,0 +1,93 @@
+/* Blend the original profile photo into the existing orbit environment. */
+.hero--orbit .hero__visual::before {
+    content: "";
+    position: absolute;
+    inset: 12% 9%;
+    z-index: 1;
+    border-radius: 50%;
+    background:
+        radial-gradient(ellipse at 50% 45%, color-mix(in srgb, var(--iris) 13%, transparent), transparent 57%),
+        radial-gradient(ellipse at 55% 67%, color-mix(in srgb, var(--cyan) 7%, transparent), transparent 65%);
+    filter: blur(24px);
+    opacity: 0.72;
+    pointer-events: none;
+}
+
+.hero--orbit .hero__portrait {
+    overflow: hidden;
+    border: 1px solid color-mix(in srgb, var(--paper) 22%, transparent);
+    border-radius: 999px 999px 26px 26px;
+    background:
+        radial-gradient(120% 80% at 50% 0%, color-mix(in srgb, var(--iris) 10%, transparent), transparent 62%),
+        linear-gradient(165deg, color-mix(in srgb, var(--ink-lift) 94%, transparent), var(--ink) 78%);
+    box-shadow:
+        0 40px 110px -44px rgba(0, 0, 0, 0.92),
+        0 0 120px -40px color-mix(in srgb, var(--iris) 38%, transparent);
+    -webkit-mask-image: none;
+    mask-image: none;
+}
+
+.hero--orbit .hero__portrait::before {
+    border-radius: inherit;
+    background: linear-gradient(
+        180deg,
+        transparent 48%,
+        color-mix(in srgb, var(--ink) 10%, transparent) 72%,
+        color-mix(in srgb, var(--ink) 72%, transparent) 100%
+    );
+}
+
+.hero--orbit .hero__portrait .media__image,
+.hero--orbit .hero__portrait > img {
+    filter: none;
+}
+
+.hero--orbit .hero__portrait:hover .media__image,
+.hero--orbit .hero__portrait:hover > img {
+    transform: scale(1.035);
+    filter: none;
+}
+
+.hero--orbit .hero__portrait-shine {
+    opacity: 0.1;
+    background: linear-gradient(
+        110deg,
+        transparent 40%,
+        color-mix(in srgb, var(--paper) 18%, transparent) 48%,
+        transparent 56%
+    );
+}
+
+.hero--orbit .hero__portrait-caption {
+    right: 10%;
+    bottom: 20%;
+    left: 10%;
+    gap: 10px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    color: var(--paper);
+    text-shadow: 0 2px 14px color-mix(in srgb, var(--ink) 92%, transparent);
+}
+
+@media (max-width: 700px) {
+    .hero--orbit .hero__visual::before {
+        inset: 10% 16%;
+        filter: blur(18px);
+        opacity: 0.58;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hero--orbit .hero__portrait .media__image,
+    .hero--orbit .hero__portrait > img,
+    .hero--orbit .hero__portrait:hover .media__image,
+    .hero--orbit .hero__portrait:hover > img {
+        transform: none !important;
+        filter: none !important;
+        transition: none !important;
+    }
+}

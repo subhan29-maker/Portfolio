@@ -7,18 +7,24 @@
     'reveal' => true,
 ])
 
-<div {{ $attributes->merge(['class' => 'section-heading section-heading--'.$align]) }}>
-    @if (filled($eyebrow))
-        <p class="section-heading__eyebrow" @if ($reveal) data-reveal="up" @endif>{{ $eyebrow }}</p>
-    @endif
+<div {{ $attributes->merge(['class' => 'section-head section-head--'.$align]) }}>
+    <div class="section-head__copy">
+        @if (filled($eyebrow))
+            <p class="section-tag" @if ($reveal) data-reveal="up" @endif>{{ $eyebrow }}</p>
+        @endif
 
-    @if (filled($title))
-        <h{{ $level }} class="section-heading__title" @if ($reveal) data-reveal="up" data-reveal-delay="80" @endif>{{ $title }}</h{{ $level }}>
-    @endif
+        @if (filled($title))
+            <h{{ $level }} class="section-head__title" @if ($reveal) data-split @endif>{{ $title }}</h{{ $level }}>
+        @endif
 
-    @if (filled($lead))
-        <p class="section-heading__lead" @if ($reveal) data-reveal="up" data-reveal-delay="140" @endif>{{ $lead }}</p>
-    @endif
+        @if (filled($lead))
+            <p class="section-head__lead" @if ($reveal) data-text-reveal data-reveal-delay="120" @endif>{{ $lead }}</p>
+        @endif
+    </div>
 
-    {{ $slot }}
+    @if (trim((string) $slot) !== '')
+        <div class="section-head__side" @if ($reveal) data-reveal="up" data-reveal-delay="180" @endif>
+            {{ $slot }}
+        </div>
+    @endif
 </div>

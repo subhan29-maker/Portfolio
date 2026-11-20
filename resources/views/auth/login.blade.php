@@ -4,17 +4,19 @@
 
 @section('content')
     <div class="admin-guest__head">
-        <div class="admin-brand" style="justify-content: center;">
-            <span class="admin-brand__mark" aria-hidden="true">{{ str($profile['name'])->substr(0, 1)->upper() }}</span>
-            <span>
-                <span class="admin-brand__name">{{ $profile['name'] }}</span>
-                <span class="admin-brand__meta">Dashboard</span>
-            </span>
-        </div>
-
-        <h1 class="admin-guest__title">Sign in</h1>
-        <p class="admin-guest__lead">Administrator access to the portfolio.</p>
+        <h1 class="admin-guest__heading">Sign in</h1>
+        <p class="admin-guest__lead">Secure administrator access to the portfolio.</p>
     </div>
+
+    @if ($errors->any())
+        <div class="alert alert--error admin-guest__error" role="alert">
+            <x-icon name="alert" class="alert__icon" />
+            <div>
+                <p class="alert__title">Sign-in failed</p>
+                <p class="alert__text">{{ $errors->first() }}</p>
+            </div>
+        </div>
+    @endif
 
     <form method="POST" action="{{ route('login.store') }}">
         @csrf
@@ -25,6 +27,7 @@
             type="email"
             :value="old('email')"
             autocomplete="username"
+            placeholder="you@example.com"
             required
         />
 
@@ -33,23 +36,27 @@
             label="Password"
             type="password"
             autocomplete="current-password"
+            placeholder="••••••••"
             required
         />
 
         <x-form.checkbox
             name="remember"
             label="Keep me signed in"
-            hint="Your session stays open for up to 120 days on this device."
+            hint="Securely persist your session on this device."
             :checked="old('remember') !== null"
         />
 
         <button class="btn btn--primary" type="submit">
             <x-icon name="shield" />
-            Sign in
+            Authenticate
         </button>
     </form>
 
-    <p class="admin-guest__foot">
-        <a class="link-muted" href="{{ route('home') }}">Back to the portfolio</a>
+    <p class="admin-guest__foot-link">
+        <a href="{{ route('home') }}">
+            <x-icon name="arrow-left" class="icon--sm" />
+            Back to the portfolio
+        </a>
     </p>
 @endsection

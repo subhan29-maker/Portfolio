@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\Setting;
+use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -24,6 +25,20 @@ class PortfolioSettings
 
     public const PROFILE_IMAGE_ALT = 'profile_image_alt';
 
+    /**
+     * The untouched upload kept beside the active cutout, so a background
+     * removal can always be undone and a failed replacement never loses the
+     * only copy of the picture.
+     */
+    public const PROFILE_IMAGE_ORIGINAL_PATH = 'profile_image_original_path';
+
+    /**
+     * Whether the active image is a genuinely transparent cutout. The views
+     * use this to drop the frame/background only for cutouts; screenshots and
+     * unsuitable uploads keep their original framed treatment.
+     */
+    public const PROFILE_IMAGE_CUTOUT = 'profile_image_cutout';
+
     public const PROFILE_DETAILS = 'profile_details';
 
     /**
@@ -37,9 +52,14 @@ class PortfolioSettings
         'hero_label',
         'hero_headline',
         'hero_lead',
+        'hero_primary_label',
+        'hero_primary_target',
+        'hero_secondary_label',
+        'hero_secondary_target',
         'availability',
         'email',
         'phone',
+        'whatsapp',
         'location',
         'github',
         'linkedin',
@@ -55,7 +75,7 @@ class PortfolioSettings
     /**
      * The active profile picture, or null when none is configured.
      *
-     * @return array{photo: string, photo_alt: string}|null
+     * @return array{photo: string, photo_alt: string, is_cutout: bool, original: string|null}|null
      */
     public function profileImage(): ?array
     {
@@ -66,59 +86,106 @@ class PortfolioSettings
         }
 
         $disk = Storage::disk('public');
+
         if (! $disk->exists($path)) {
             return null;
         }
 
-        $alt = trim((string) Setting::get(self::PROFILE_IMAGE_ALT, ''));
+        $alt = Setting::has(self::PROFILE_IMAGE_ALT)
+            ? trim((string) Setting::get(self::PROFILE_IMAGE_ALT, ''))
+            : (string) config('portfolio.profile.photo_alt');
+        $originalPath = trim((string) Setting::get(self::PROFILE_IMAGE_ORIGINAL_PATH, ''));
+        $original = null;
 
-        // Prefer direct public URLs that work even if the storage symlink is broken
-        $relative = ltrim($path, '/');
-        $url = null;
-
-        // Try public/storage first (canonical with symlink)
-        if (file_exists(public_path('storage/'.$relative))) {
-            $url = asset('storage/'.$relative);
-        } elseif (file_exists(public_path($relative))) {
-            // Fallback direct in public/
-            $url = asset($relative);
-        } else {
-            // Fall back to disk URL (no filesystem mutations in accessors)
-            try {
-                $url = url($disk->url($relative));
-            } catch (\Throwable $e) {
-                $url = url('storage/'.$relative);
-            }
+        if ($originalPath !== '' && $disk->exists($originalPath)) {
+            $original = $this->publicUrl($originalPath, $disk);
         }
 
         return [
-            'photo' => $url,
-            'photo_alt' => $alt !== ''
-                ? $alt
-                : (string) config('portfolio.profile.photo_alt'),
+            'photo' => $this->publicUrl($path, $disk),
+            'photo_alt' => $alt,
+            'is_cutout' => filter_var(Setting::get(self::PROFILE_IMAGE_CUTOUT, '0'), FILTER_VALIDATE_BOOLEAN),
+            'original' => $original,
         ];
     }
 
     /**
-     * Point the portfolio at a newly uploaded picture.
+     * Resolve a stored relative path to a public URL.
+     *
+     * Prefer direct public URLs that work even if the storage symlink is
+     * broken, then fall back to the disk URL without mutating the filesystem.
      */
-    public function setProfileImage(string $path, ?string $alt = null): void
+    private function publicUrl(string $path, Filesystem $disk): string
     {
+        $relative = ltrim($path, '/');
+
+        if (file_exists(public_path('storage/'.$relative))) {
+            return asset('storage/'.$relative);
+        }
+
+        if (file_exists(public_path($relative))) {
+            return asset($relative);
+        }
+
+        try {
+            return url($disk->url($relative));
+        } catch (\Throwable $exception) {
+            return url('storage/'.$relative);
+        }
+    }
+
+    /**
+     * Point the portfolio at a newly uploaded picture.
+     *
+     * Pass the original path and cutout flag for a new upload. Leave them
+     * null when only the description changed, so the existing metadata is
+     * preserved.
+     */
+    public function setProfileImage(
+        string $path,
+        ?string $alt = null,
+        ?string $originalPath = null,
+        ?bool $isCutout = null,
+    ): void {
         Setting::put(self::PROFILE_IMAGE_PATH, $path);
-        Setting::put(self::PROFILE_IMAGE_ALT, filled($alt) ? trim($alt) : null);
+        Setting::put(self::PROFILE_IMAGE_ALT, $alt === null ? null : trim($alt));
+
+        if ($originalPath !== null) {
+            Setting::put(
+                self::PROFILE_IMAGE_ORIGINAL_PATH,
+                filled($originalPath) ? trim($originalPath) : null,
+            );
+        }
+
+        if ($isCutout !== null) {
+            Setting::put(self::PROFILE_IMAGE_CUTOUT, $isCutout ? '1' : '0');
+        }
+    }
+
+    /**
+     * Save only the picture description, including an intentional empty value.
+     *
+     * The image path and its metadata are left untouched so clearing the
+     * description never removes the uploaded picture.
+     */
+    public function setProfileImageAlt(?string $alt): void
+    {
+        Setting::put(self::PROFILE_IMAGE_ALT, $alt === null ? null : trim($alt));
     }
 
     /**
      * Forget the custom picture so the configured default is used again.
      *
-     * The file itself is deleted by the service that stored it, and only
-     * after this succeeds — so a failed delete can never leave a reference
-     * to a file that is already gone.
+     * The files themselves are deleted by the service that stored them, and
+     * only after this succeeds — so a failed delete can never leave a
+     * reference to a file that is already gone.
      */
     public function clearProfileImage(): void
     {
         Setting::forget(self::PROFILE_IMAGE_PATH);
         Setting::forget(self::PROFILE_IMAGE_ALT);
+        Setting::forget(self::PROFILE_IMAGE_ORIGINAL_PATH);
+        Setting::forget(self::PROFILE_IMAGE_CUTOUT);
     }
 
     /*
@@ -158,10 +225,16 @@ class PortfolioSettings
      */
     public function setDetails(array $details): void
     {
-        $stored = [];
+        // Only keys present in the submitted form are written. The Profile
+        // form submits every detail, so clearing a field still clears it;
+        // focused screens such as Home / Hero and Footer can save a subset
+        // without wiping contact links or social profiles they do not show.
+        $stored = $this->details();
 
         foreach (self::DETAIL_KEYS as $key) {
-            $stored[$key] = trim((string) ($details[$key] ?? ''));
+            if (array_key_exists($key, $details)) {
+                $stored[$key] = trim((string) $details[$key]);
+            }
         }
 
         Setting::put(self::PROFILE_DETAILS, json_encode($stored, JSON_UNESCAPED_SLASHES));
@@ -184,13 +257,28 @@ class PortfolioSettings
         $values = [];
 
         foreach (self::DETAIL_KEYS as $key) {
-            if ($key === 'github' || $key === 'linkedin' || $key === 'x') {
-                $values[$key] = $stored[$key] ?? trim((string) ($socials[$key]['url'] ?? ''));
+            // A key that exists in the stored details is authoritative even
+            // when its value is an empty string. Only keys that have never
+            // been saved fall back to the configured defaults.
+            if (array_key_exists($key, $stored)) {
+                $values[$key] = $stored[$key];
 
                 continue;
             }
 
-            $values[$key] = $stored[$key] ?? (string) ($defaults[$key] ?? '');
+            if ($key === 'github' || $key === 'linkedin' || $key === 'x') {
+                $values[$key] = trim((string) ($socials[$key]['url'] ?? ''));
+
+                continue;
+            }
+
+            if ($key === 'whatsapp') {
+                $values[$key] = trim((string) ($defaults['whatsapp'] ?? $defaults['phone'] ?? ''));
+
+                continue;
+            }
+
+            $values[$key] = trim((string) ($defaults[$key] ?? ''));
         }
 
         return $values;
@@ -213,7 +301,7 @@ class PortfolioSettings
                     continue;
                 }
 
-                $profile[$key] = $stored[$key];
+                $profile[$key] = $stored[$key] ?? $profile[$key] ?? '';
             }
 
             // Once the details are owned by the dashboard, a social link only
@@ -225,14 +313,28 @@ class PortfolioSettings
             ], fn (array $social) => filled($social['url'])));
         }
 
-        if ($image = $this->profileImage()) {
+        $image = $this->profileImage();
+        $profile['photo_is_cutout'] = false;
+        $profile['photo_original'] = null;
+
+        if ($image !== null) {
             $profile['photo'] = $image['photo'];
             $profile['photo_alt'] = $image['photo_alt'];
-        } elseif (filled($alt = trim((string) Setting::get(self::PROFILE_IMAGE_ALT)))) {
+            $profile['photo_is_cutout'] = $image['is_cutout'];
+            $profile['photo_original'] = $image['original'];
+        } elseif (Setting::has(self::PROFILE_IMAGE_ALT)) {
             // A saved description also applies to the default picture, so the
             // picture's alt text follows the author's identity even before a
-            // photo has been uploaded.
-            $profile['photo_alt'] = $alt;
+            // photo has been uploaded. An explicitly cleared description stays
+            // empty instead of falling back to the old configured text.
+            $profile['photo_alt'] = trim((string) Setting::get(self::PROFILE_IMAGE_ALT, ''));
+        }
+
+        // The shipped placeholder is a transparent silhouette, so it should
+        // blend into the page just like a real cutout. A custom configured
+        // fallback keeps the framed treatment unless an upload says otherwise.
+        if ($image === null && str_ends_with((string) ($profile['photo'] ?? ''), 'profile-placeholder.svg')) {
+            $profile['photo_is_cutout'] = true;
         }
 
         return $profile;

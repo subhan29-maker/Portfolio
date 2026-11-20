@@ -1,10 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
   <defs>
-    <linearGradient id="f" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#6d8cff"/>
-      <stop offset="1" stop-color="#a78bfa"/>
+    <linearGradient id="tile" x1="3" y1="2" x2="45" y2="47" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#13192b"/>
+      <stop offset="1" stop-color="#070910"/>
+    </linearGradient>
+    <linearGradient id="brand" x1="13" y1="10" x2="36" y2="44" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#7fe3e8"/>
+      <stop offset="0.52" stop-color="#8a8bff"/>
+      <stop offset="1" stop-color="#8a8bff"/>
     </linearGradient>
   </defs>
-  <rect width="64" height="64" rx="16" fill="url(#f)"/>
-  <text x="32" y="45" text-anchor="middle" font-family="'Segoe UI', system-ui, sans-serif" font-size="38" font-weight="800" fill="#08101f">S</text>
+  <rect x="1" y="1" width="46" height="46" rx="14" fill="url(#tile)" stroke="#8a8bff" stroke-opacity="0.24"/>
+  <path d="M33 11H21.25a8.25 8.25 0 0 0 0 16.5h5.5a8.25 8.25 0 1 1 0 16.5H15" fill="none" stroke="url(#brand)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

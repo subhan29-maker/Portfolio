@@ -1,10 +1,14 @@
 @php
     $siteUrl = config('app.url', url('/'));
+    $identity = trim(implode(' — ', array_filter([
+        trim((string) ($profile['name'] ?? '')),
+        trim((string) ($profile['role'] ?? '')),
+    ])));
     $person = [
         '@type' => 'Person',
         'name' => $profile['name'] ?? null,
         'url' => $siteUrl,
-        'jobTitle' => $profile['role'] ?? 'Full-Stack Developer',
+        'jobTitle' => $profile['role'] ?? '',
     ];
     if (filled($profile['email'] ?? null)) {
         $person['email'] = $profile['email'];
@@ -14,15 +18,17 @@
     }
     $website = [
         '@type' => 'WebSite',
-        'name' => ($profile['name'] ?? 'Portfolio').' — '.($profile['role'] ?? 'Portfolio'),
+        'name' => $identity,
         'url' => $siteUrl,
         'author' => ['@id' => $siteUrl.'#person'],
     ];
     $webpage = [
         '@type' => 'WebPage',
-        'name' => trim(View::hasSection('title') ? View::yieldContent('title').' — '.($profile['name'] ?? '') : ($profile['name'] ?? '').' — '.($profile['role'] ?? '')),
+        'name' => View::hasSection('title')
+            ? trim(html_entity_decode(View::yieldContent('title'), ENT_QUOTES | ENT_HTML5, 'UTF-8').' — '.($profile['name'] ?? ''), ' —')
+            : $identity,
         'url' => url()->current(),
-        'description' => trim(View::yieldContent('meta_description') ?: ($profile['name'].' is a full-stack developer building responsive web applications.')),
+        'description' => trim(html_entity_decode(View::yieldContent('meta_description'), ENT_QUOTES | ENT_HTML5, 'UTF-8')),
     ];
     $graph = [
         '@context' => 'https://schema.org',

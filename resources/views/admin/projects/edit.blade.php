@@ -15,7 +15,7 @@
 
 @section('content')
     <section class="admin-section">
-        <form method="POST" action="{{ route('admin.projects.update', $project) }}" enctype="multipart/form-data">
+        <form method="POST" action="{{ route('admin.projects.update', $project) }}" enctype="multipart/form-data" data-save-form>
             @csrf
             @method('PUT')
 

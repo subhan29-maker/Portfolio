@@ -1,0 +1,494 @@
+/* Home: technology strip, about preview and the giant skills marquee */
+
+.tech-strip {
+    position: relative;
+    z-index: 2;
+    border-block: 1px solid var(--line);
+    background: rgba(8, 10, 16, 0.5);
+}
+
+.tech-strip__item {
+    display: inline-flex;
+    align-items: center;
+    gap: 18px;
+    font-family: var(--font-display);
+    font-size: clamp(1.1rem, 2vw, 1.55rem);
+    font-weight: 500;
+    letter-spacing: -0.03em;
+    white-space: nowrap;
+    color: var(--paper-dim);
+}
+
+.tech-strip__item::after {
+    content: "✦";
+    font-size: 0.62em;
+    color: var(--acid);
+}
+
+.tech-strip .marquee__group {
+    padding-block: 17px;
+}
+
+/* About preview */
+.about-preview {
+    position: relative;
+}
+
+.about-preview__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
+    gap: clamp(36px, 7vw, 110px);
+    align-items: start;
+}
+
+.about-preview__visual {
+    position: sticky;
+    top: calc(var(--header-h) + 34px);
+}
+
+.about-preview__frame {
+    position: relative;
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-lg);
+    background: var(--ink-lift);
+}
+
+.about-preview__frame img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 15%;
+    filter: grayscale(0.35) contrast(1.04);
+    transition: filter 0.8s var(--ease-out), transform 1s var(--ease-out);
+}
+
+.about-preview__frame:hover img {
+    filter: grayscale(0) contrast(1.04);
+    transform: scale(1.035);
+}
+
+.about-preview__frame::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, transparent 52%, rgba(5, 6, 10, 0.78));
+    pointer-events: none;
+}
+
+.about-preview__note {
+    position: absolute;
+    right: 18px;
+    bottom: 18px;
+    left: 18px;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--paper-dim);
+}
+
+.about-preview__note b {
+    color: var(--acid);
+    font-weight: 400;
+}
+
+.about-preview__statement {
+    font-family: var(--font-display);
+    font-size: clamp(1.7rem, 3.5vw, 3.35rem);
+    font-weight: 500;
+    line-height: 1.1;
+    letter-spacing: -0.045em;
+    color: var(--paper);
+}
+
+.about-preview__statement em {
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-weight: 400;
+    color: var(--acid);
+}
+
+.about-preview__body {
+    display: grid;
+    gap: 22px;
+    max-width: 60ch;
+    margin-top: 30px;
+    color: var(--muted);
+    font-size: clamp(0.96rem, 1.1vw, 1.06rem);
+    line-height: 1.75;
+}
+
+.about-preview__facts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1px;
+    margin-top: 36px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+    background: var(--line);
+}
+
+.about-fact {
+    padding: 22px 22px 24px;
+    background: var(--ink-raise);
+}
+
+.about-fact__value {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+    font-family: var(--font-display);
+    font-size: clamp(1.8rem, 3vw, 2.5rem);
+    font-weight: 600;
+    letter-spacing: -0.05em;
+    line-height: 1;
+    color: var(--paper);
+}
+
+.about-fact__value span {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.06em;
+    color: var(--acid);
+}
+
+.about-fact__label {
+    margin-top: 8px;
+    font-family: var(--font-mono);
+    font-size: 0.64rem;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--muted-2);
+}
+
+.about-preview__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 20px;
+    margin-top: 34px;
+}
+
+/* Skills marquee section on the home page */
+.skills-band {
+    position: relative;
+    overflow: hidden;
+    padding-block: clamp(60px, 7vw, 100px);
+    border-block: 1px solid var(--line);
+    background:
+        radial-gradient(800px 400px at 15% 0%, rgba(138, 139, 255, 0.08), transparent 60%),
+        rgba(8, 10, 16, 0.35);
+}
+
+.skills-band__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 20px;
+    margin-bottom: clamp(30px, 4vw, 54px);
+}
+
+.skills-band__title {
+    max-width: 700px;
+    font-size: var(--step-3);
+    font-weight: 500;
+    line-height: 1.02;
+    letter-spacing: -0.045em;
+}
+
+.skills-band__title em {
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-weight: 400;
+    color: var(--acid);
+}
+
+.skills-band__marquee + .skills-band__marquee {
+    margin-top: 6px;
+}
+
+.skills-word {
+    display: inline-flex;
+    align-items: center;
+    gap: clamp(20px, 2.6vw, 38px);
+    font-family: var(--font-display);
+    font-size: clamp(2.4rem, 7.4vw, 6.4rem);
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -0.06em;
+    white-space: nowrap;
+    color: var(--paper);
+}
+
+.skills-word::after {
+    content: "✺";
+    font-size: 0.28em;
+    color: var(--acid);
+    transform: translateY(-0.4em);
+}
+
+.skills-band__row--outline .skills-word {
+    color: transparent;
+    -webkit-text-stroke: 1px rgba(226, 231, 255, 0.42);
+}
+
+.skills-band__row--outline .skills-word::after {
+    color: var(--coral);
+    -webkit-text-stroke: 0;
+}
+
+.skills-band__foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: clamp(34px, 4vw, 54px);
+    padding-top: 22px;
+    border-top: 1px solid var(--line);
+}
+
+.skills-band__foot p {
+    max-width: 46ch;
+    font-size: 0.9rem;
+    color: var(--muted);
+}
+
+/* What I do — the four capability cards under the skills marquee */
+.what-i-do {
+    position: relative;
+}
+
+.what-i-do__head {
+    display: grid;
+    grid-template-columns: minmax(0, 1.02fr) minmax(0, 0.98fr);
+    gap: clamp(30px, 6vw, 96px);
+    align-items: end;
+}
+
+.what-i-do__title {
+    max-width: 13ch;
+    margin-top: 18px;
+    font-size: var(--step-4);
+    font-weight: 500;
+    line-height: 0.98;
+    letter-spacing: -0.055em;
+}
+
+.what-i-do__title em {
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-weight: 400;
+    color: var(--acid);
+}
+
+.what-i-do__copy {
+    display: grid;
+    gap: 16px;
+    max-width: 57ch;
+    color: var(--muted);
+    font-size: clamp(0.94rem, 1.05vw, 1.02rem);
+    line-height: 1.75;
+}
+
+.what-i-do__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 20px;
+    margin-top: 10px;
+}
+
+.what-i-do__grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1px;
+    margin-top: clamp(46px, 6vw, 78px);
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    background: var(--line);
+}
+
+.what-i-do__card {
+    display: flex;
+    flex-direction: column;
+    min-height: 100%;
+    padding: clamp(24px, 2.6vw, 34px);
+    background:
+        radial-gradient(300px 220px at 100% 0%, rgba(200, 244, 90, 0.055), transparent 70%),
+        var(--ink-raise);
+    transition: background-color 0.45s var(--ease-out);
+}
+
+.what-i-do__card:hover {
+    background-color: var(--ink-lift);
+}
+
+.what-i-do__card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: clamp(30px, 4vw, 52px);
+}
+
+.what-i-do__icon {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    border: 1px solid var(--line-strong);
+    border-radius: 50%;
+    color: var(--acid);
+    transition: transform 0.5s var(--ease-out), border-color 0.4s ease;
+}
+
+.what-i-do__card:hover .what-i-do__icon {
+    border-color: var(--acid);
+    transform: rotate(-8deg);
+}
+
+.what-i-do__icon .icon {
+    width: 19px;
+    height: 19px;
+}
+
+.what-i-do__num {
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.09em;
+    color: var(--muted-2);
+}
+
+.what-i-do__card-title {
+    font-size: clamp(1.08rem, 1.3vw, 1.22rem);
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    line-height: 1.15;
+}
+
+.what-i-do__card-summary {
+    min-height: 3.2em;
+    margin-top: 10px;
+    color: var(--muted);
+    font-size: 0.86rem;
+    line-height: 1.6;
+}
+
+.what-i-do__pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: auto;
+    padding-top: 26px;
+}
+
+.skill-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 27px;
+    padding: 0 10px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-pill);
+    background: rgba(255, 255, 255, 0.02);
+    font-family: var(--font-mono);
+    font-size: 0.58rem;
+    letter-spacing: 0.045em;
+    text-transform: uppercase;
+    color: var(--paper-dim);
+    white-space: nowrap;
+}
+
+.skill-pill__icon {
+    width: 12px;
+    height: 12px;
+    color: var(--acid);
+}
+
+@media (max-width: 1199px) {
+    .what-i-do__grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 1023px) {
+    .what-i-do__head {
+        grid-template-columns: 1fr;
+        gap: 28px;
+    }
+
+    .what-i-do__title {
+        max-width: 17ch;
+    }
+}
+
+@media (max-width: 599px) {
+    .what-i-do__grid {
+        grid-template-columns: 1fr;
+    }
+
+    .what-i-do__card {
+        min-height: 0;
+    }
+
+    .what-i-do__card-head {
+        margin-bottom: 26px;
+    }
+
+    .what-i-do__card-summary {
+        min-height: 0;
+    }
+}
+
+@media (max-width: 1023px) {
+    .about-preview__grid {
+        grid-template-columns: 1fr;
+    }
+
+    .about-preview__visual {
+        position: relative;
+        top: 0;
+        max-width: 420px;
+    }
+
+    .about-preview__frame {
+        aspect-ratio: 4 / 4.6;
+    }
+}
+
+@media (max-width: 599px) {
+    .about-preview__facts {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .about-fact {
+        padding: 18px 16px;
+    }
+
+    .about-fact__value {
+        font-size: 1.7rem;
+    }
+
+    .skills-band {
+        padding-block: 54px;
+    }
+
+    .skills-word {
+        gap: 20px;
+    }
+
+    .skills-band__foot {
+        align-items: flex-start;
+    }
+}

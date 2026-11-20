@@ -27,7 +27,7 @@ class ProjectRequest extends FormRequest
         $project = $this->route('project');
 
         return [
-            'title' => ['required', 'string', 'max:150'],
+            'title' => ['nullable', 'string', 'max:150'],
             'slug' => [
                 'nullable', 'string', 'max:180', 'alpha_dash',
                 Rule::unique('projects', 'slug')->ignore($project?->id),

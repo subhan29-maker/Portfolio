@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Portfolio\ProjectRepository;
 use Illuminate\Http\Response;
-use Illuminate\Support\Carbon;
 use Illuminate\View\View;
 
 class PageController extends Controller
@@ -14,9 +13,7 @@ class PageController extends Controller
     public function home(): View
     {
         return view('home', [
-            'featuredProjects' => $this->projects->take(3),
-            'skillGroups' => config('portfolio.skills', []),
-            'technologies' => config('portfolio.technologies', []),
+            'projects' => $this->projects->all(),
         ]);
     }
 
@@ -27,10 +24,7 @@ class PageController extends Controller
 
     public function skills(): View
     {
-        return view('skills', [
-            'skillGroups' => config('portfolio.skills', []),
-            'technologies' => config('portfolio.technologies', []),
-        ]);
+        return view('skills');
     }
 
     public function sitemap(): Response
@@ -43,11 +37,10 @@ class PageController extends Controller
             ['loc' => route('contact'), 'priority' => '0.7'],
         ]);
 
-        $projects = $this->projects->all()->filter(fn ($p) => ! $p->isDraft ?? true);
-        $projects->each(function ($project) use ($urls) {
+        $this->projects->all()->each(function ($project) use ($urls) {
             $urls->push([
                 'loc' => route('projects.show', $project->slug),
-                'lastmod' => $project->updated_at ? Carbon::parse($project->updated_at)->toAtomString() : null,
+                'lastmod' => $project->updatedAt,
                 'priority' => '0.8',
             ]);
         });

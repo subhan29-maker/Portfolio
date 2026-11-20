@@ -23,7 +23,7 @@ class AuthenticationTest extends TestCase
         $this->get('/login')
             ->assertOk()
             ->assertSee('Sign in')
-            ->assertSee('Administrator access', false)
+            ->assertSee('Secure administrator access', false)
             ->assertSee('name="email"', false)
             ->assertSee('name="password"', false)
             ->assertSee('Back to the portfolio');

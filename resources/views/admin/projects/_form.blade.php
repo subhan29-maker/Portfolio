@@ -29,7 +29,6 @@
                         label="Title"
                         :value="$value('title')"
                         placeholder="ThinkCode CRM"
-                        required
                     />
 
                     <x-form.input
@@ -322,9 +321,9 @@
         </section>
 
         <div class="admin-card__foot" style="border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface);">
-            <button class="btn btn--primary" type="submit">
+            <button class="btn btn--primary" type="submit" data-save-button>
                 <x-icon name="check" />
-                {{ $isEdit ? 'Save changes' : 'Create project' }}
+                Save Changes
             </button>
         </div>
     </div>
