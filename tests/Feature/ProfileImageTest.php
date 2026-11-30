@@ -153,8 +153,6 @@ class ProfileImageTest extends TestCase
             $this->assertLessThan($imageSize, $storedSize);
         }
 
-        $url = app(PortfolioSettings::class)->profileImage()['photo'];
-
         $this->actingAs($admin)
             ->get(route('admin.profile.edit'))
             ->assertOk()
@@ -163,7 +161,7 @@ class ProfileImageTest extends TestCase
         foreach (['/', '/about'] as $page) {
             $this->get($page)
                 ->assertOk()
-                ->assertSee($url, false);
+                ->assertSee('/storage/'.$storedPath, false);
         }
     }
 
@@ -212,12 +210,12 @@ class ProfileImageTest extends TestCase
                 'photo_alt' => 'Portrait of Subhan at work',
             ]);
 
-        $url = app(PortfolioSettings::class)->profileImage()['photo'];
+        $storedPath = (string) Setting::get(PortfolioSettings::PROFILE_IMAGE_PATH);
 
         foreach (['/', '/about'] as $page) {
             $this->get($page)
                 ->assertOk()
-                ->assertSee($url, false)
+                ->assertSee('/storage/'.$storedPath, false)
                 ->assertSee('Portrait of Subhan at work', false);
         }
     }
@@ -329,7 +327,7 @@ class ProfileImageTest extends TestCase
                 'photo' => $this->fakeImage('portrait.jpg'),
             ])->assertRedirect(route('admin.profile.edit'))
             ->assertSessionHasErrors([
-                'photo' => 'The picture extension must match its actual image content. Use JPG/JPEG, PNG or WebP.',
+                'photo' => 'The photo must be a JPG, PNG or WebP image, and its extension must match its content.',
             ]);
 
         $this->assertNull(Setting::get(PortfolioSettings::PROFILE_IMAGE_PATH));
@@ -448,6 +446,7 @@ class ProfileImageTest extends TestCase
             'name' => 'Subhan',
             'role' => 'Full-Stack Developer',
             'photo' => $this->fakeImage('portrait.png'),
+            'photo_alt' => 'Portrait of Subhan at his desk',
         ]);
 
         $detailsBeforeReset = Setting::get(PortfolioSettings::PROFILE_DETAILS);
@@ -468,13 +467,17 @@ class ProfileImageTest extends TestCase
 
         $this->assertNull(Setting::get(PortfolioSettings::PROFILE_IMAGE_PATH));
         $this->assertSame($detailsBeforeReset, Setting::get(PortfolioSettings::PROFILE_DETAILS));
+        $this->assertSame('Portrait of Subhan at his desk', Setting::get(PortfolioSettings::PROFILE_IMAGE_ALT));
         Storage::disk('public')->assertMissing($path);
 
         $default = (string) config('portfolio.profile.photo');
         $this->assertSame('images/profile/profile-placeholder.svg', $default);
 
         foreach (['/', '/about'] as $page) {
-            $this->get($page)->assertOk()->assertSee($default, false);
+            $this->get($page)
+                ->assertOk()
+                ->assertSee($default, false)
+                ->assertSee('Portrait of Subhan at his desk', false);
         }
     }
 

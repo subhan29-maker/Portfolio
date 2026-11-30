@@ -53,10 +53,6 @@ class ContactController extends Controller
         $recipient = config('portfolio.contact.notify_email');
 
         if (blank($recipient)) {
-            $recipient = env('CONTACT_NOTIFICATION_EMAIL');
-        }
-
-        if (blank($recipient)) {
             return false;
         }
 

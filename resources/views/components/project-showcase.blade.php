@@ -68,11 +68,13 @@
                     </div>
 
                     <div class="worklist__actions">
-                        @if (filled($project->demoUrl))
+                        @if ($project->hasLiveLink())
                             <a class="worklist__ext" href="{{ $project->demoUrl }}" target="_blank" rel="noopener noreferrer">
                                 Live
                                 <x-icon name="external-link" class="icon--sm" />
                             </a>
+                        @elseif ($project->isLive())
+                            <span class="worklist__ext" aria-label="{{ $project->title }} is live">Live</span>
                         @endif
 
                         @if (filled($project->repoUrl))
@@ -124,11 +126,13 @@
                                     <x-icon name="arrow-right" />
                                 </a>
 
-                                @if (filled($project->demoUrl))
+                                @if ($project->hasLiveLink())
                                     <a class="link-arrow" href="{{ $project->demoUrl }}" target="_blank" rel="noopener noreferrer">
-                                        Live demo
+                                        View Live
                                         <x-icon name="external-link" class="icon--sm" />
                                     </a>
+                                @elseif ($project->isLive())
+                                    <span class="tag tag--acid">Live</span>
                                 @endif
 
                                 @if (filled($project->repoUrl))

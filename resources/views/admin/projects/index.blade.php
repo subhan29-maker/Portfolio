@@ -13,6 +13,7 @@
     @php
         $hasFilters = filled(request('q')) || filled(request('status')) || filled(request('category'));
         $statuses = \App\Enums\ProjectStatus::options();
+        $liveStatuses = \App\Enums\ProjectLiveStatus::options();
     @endphp
 
     <section class="admin-section">
@@ -102,7 +103,7 @@
                             <tr>
                                 <th scope="col"><span class="sr-only">Preview</span></th>
                                 <th scope="col">Project</th>
-                                <th scope="col">Status</th>
+                                <th scope="col">Status / Live</th>
                                 <th scope="col">Position</th>
                                 <th scope="col">Updated</th>
                                 <th scope="col"><span class="sr-only">Actions</span></th>
@@ -170,6 +171,22 @@
                                         @error('projects.'.$project->id.'.status')
                                             <p class="field__error">{{ $message }}</p>
                                         @enderror
+
+                                        <select
+                                            class="select admin-table__input"
+                                            form="projects-bulk-form"
+                                            name="projects[{{ $project->id }}][live_status]"
+                                            aria-label="Live status for {{ $project->title }}"
+                                        >
+                                            @foreach ($liveStatuses as $value => $label)
+                                                <option value="{{ $value }}" @selected(old('projects.'.$project->id.'.live_status', $project->liveStatus()->value) === $value)>{{ $label }}</option>
+                                            @endforeach
+                                        </select>
+                                        @error('projects.'.$project->id.'.live_status')
+                                            <p class="field__error">{{ $message }}</p>
+                                        @enderror
+
+                                        <p class="admin-table__meta">Shows {{ $project->liveStatusLabel() }}</p>
 
                                         <select
                                             class="select admin-table__input"

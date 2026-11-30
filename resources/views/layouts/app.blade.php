@@ -50,7 +50,7 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @include('partials.seo-json-ld')
 
-    <script>
+    <script nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">
         (function () {
             var root = document.documentElement;
             root.classList.remove('no-js');
@@ -86,7 +86,7 @@
     </script>
 
     <noscript>
-        <style>
+        <style nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">
             .loader,
             .page-curtain,
             .route-progress,

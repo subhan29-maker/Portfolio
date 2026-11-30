@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\ProjectLiveStatus;
 use App\Enums\ProjectStatus;
 use App\Models\Project;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -27,6 +28,7 @@ class ProjectFactory extends Factory
             ),
             'category' => $this->faker->randomElement(['Web App', 'API', 'Dashboard']),
             'live_demo_url' => null,
+            'live_status' => ProjectLiveStatus::Automatic,
             'repository_url' => null,
             'is_featured' => false,
             'is_demo' => false,
@@ -34,6 +36,36 @@ class ProjectFactory extends Factory
             'sort_order' => $this->faker->unique()->numberBetween(1, 999),
             'published_at' => null,
         ];
+    }
+
+    /**
+     * Use the URL to decide whether the project is shown as live.
+     */
+    public function automaticLiveStatus(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'live_status' => ProjectLiveStatus::Automatic,
+        ]);
+    }
+
+    /**
+     * Always show the project as live, even when no URL is saved.
+     */
+    public function manualLive(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'live_status' => ProjectLiveStatus::ManualLive,
+        ]);
+    }
+
+    /**
+     * Always show the project as not yet live, even when a URL is saved.
+     */
+    public function manualNotYet(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'live_status' => ProjectLiveStatus::ManualNotYet,
+        ]);
     }
 
     /**

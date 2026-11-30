@@ -26,7 +26,9 @@
                 >{{ $profile['whatsapp'] }}</a>
             </span>
         </li>
-    @elseif (filled($profile['phone']))
+    @endif
+
+    @if (filled($profile['phone']))
         <li class="contact-channel">
             <span class="contact-channel__icon" aria-hidden="true">
                 <x-icon name="phone" />
@@ -50,13 +52,15 @@
         </li>
     @endif
 
-    <li class="contact-channel">
-        <span class="contact-channel__icon" aria-hidden="true">
-            <x-icon name="clock" />
-        </span>
-        <span>
-            <span class="contact-channel__label">Response time</span>
-            <span class="contact-channel__value">{{ config('portfolio.contact.response_note') }}</span>
-        </span>
-    </li>
+    @if (filled($contactContent['meta'] ?? null))
+        <li class="contact-channel">
+            <span class="contact-channel__icon" aria-hidden="true">
+                <x-icon name="clock" />
+            </span>
+            <span>
+                <span class="contact-channel__label">Response time</span>
+                <span class="contact-channel__value">{{ $contactContent['meta'] }}</span>
+            </span>
+        </li>
+    @endif
 </ul>

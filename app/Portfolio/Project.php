@@ -2,6 +2,7 @@
 
 namespace App\Portfolio;
 
+use App\Enums\ProjectLiveStatus;
 use Illuminate\Support\Carbon;
 
 /**
@@ -38,6 +39,7 @@ final readonly class Project
         public ?string $year,
         public ?string $role,
         public bool $isDemo,
+        public ProjectLiveStatus $liveStatus = ProjectLiveStatus::Automatic,
         public ?string $updatedAt = null,
     ) {}
 
@@ -46,6 +48,12 @@ final readonly class Project
      */
     public static function fromArray(array $data): self
     {
+        $liveStatus = $data['liveStatus'] ?? $data['live_status'] ?? null;
+
+        if (! $liveStatus instanceof ProjectLiveStatus) {
+            $liveStatus = ProjectLiveStatus::tryFrom((string) $liveStatus) ?? ProjectLiveStatus::Automatic;
+        }
+
         return new self(
             slug: (string) $data['slug'],
             title: (string) $data['title'],
@@ -65,6 +73,7 @@ final readonly class Project
             year: filled($data['year'] ?? null) ? (string) $data['year'] : null,
             role: filled($data['role'] ?? null) ? (string) $data['role'] : null,
             isDemo: (bool) ($data['is_demo'] ?? false),
+            liveStatus: $liveStatus,
             updatedAt: filled($data['updated_at'] ?? null)
                 ? Carbon::parse($data['updated_at'])->toAtomString()
                 : null,
@@ -84,8 +93,26 @@ final readonly class Project
         ];
     }
 
+    public function isLive(): bool
+    {
+        return $this->liveStatus->isLive(filled($this->demoUrl));
+    }
+
+    public function liveStatusLabel(): string
+    {
+        return $this->isLive() ? 'Live' : 'Live Not Yet';
+    }
+
+    /**
+     * A manual Live project can be marked live without a URL to link to.
+     */
+    public function hasLiveLink(): bool
+    {
+        return $this->isLive() && filled($this->demoUrl);
+    }
+
     public function hasExternalLinks(): bool
     {
-        return filled($this->demoUrl) || filled($this->repoUrl);
+        return $this->hasLiveLink() || filled($this->repoUrl);
     }
 }

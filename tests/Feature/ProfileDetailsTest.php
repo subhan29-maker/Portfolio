@@ -112,6 +112,37 @@ class ProfileDetailsTest extends TestCase
             ->assertDontSee('Karachi');
     }
 
+    public function test_phone_and_whatsapp_are_shown_together_when_both_are_saved(): void
+    {
+        $this->saveDetails([
+            'phone' => '+1 555 0100',
+            'whatsapp' => '+92 300 1234567',
+        ]);
+
+        $this->get('/contact')
+            ->assertOk()
+            ->assertSee('+1 555 0100')
+            ->assertSee('+92 300 1234567')
+            ->assertSee('https://wa.me/923001234567', false);
+    }
+
+    public function test_structured_data_uses_the_request_host_and_every_saved_social_link(): void
+    {
+        $this->saveDetails([
+            'github' => 'https://github.com/aurangzeb',
+            'x' => 'https://x.com/aurangzeb',
+        ]);
+
+        $html = (string) $this->get('http://localhost:8000/')
+            ->assertOk()
+            ->getContent();
+
+        $this->assertStringContainsString('http://localhost:8000', $html);
+        $this->assertStringNotContainsString((string) config('app.url'), $html);
+        $this->assertStringContainsString('https://github.com/aurangzeb', $html);
+        $this->assertStringContainsString('https://x.com/aurangzeb', $html);
+    }
+
     public function test_social_links_are_hidden_until_they_have_a_value(): void
     {
         $defaults = collect(config('portfolio.profile.socials'))->pluck('url');

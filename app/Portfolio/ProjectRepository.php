@@ -3,6 +3,7 @@
 namespace App\Portfolio;
 
 use App\Models\Project as ProjectModel;
+use App\Support\MediaUrl;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Collection;
 
@@ -100,17 +101,34 @@ final class ProjectRepository
      */
     private function toProject(ProjectModel $project): Project
     {
-        $gallery = collect($project->galleryUrls(false))
-            ->map(fn (string $src) => [
-                'src' => $src,
-                'alt' => $project->title.' — project screenshot',
-            ])
+        $storedAlts = (array) ($project->gallery_alt ?? []);
+
+        $gallery = collect((array) ($project->gallery ?? []))
+            ->filter(fn ($path) => is_string($path) && filled($path))
+            ->map(function (string $path, int $index) use ($project, $storedAlts): ?array {
+                $src = MediaUrl::url($path, false);
+
+                if ($src === null || $src === '') {
+                    return null;
+                }
+
+                // An editor's empty description is authoritative. Only images
+                // with no saved description get the generated fallback.
+                return [
+                    'src' => $src,
+                    'alt' => array_key_exists($index, $storedAlts)
+                        ? trim((string) $storedAlts[$index])
+                        : $project->title.' — screenshot '.($index + 2),
+                ];
+            })
+            ->filter()
+            ->values()
             ->all();
 
         return new Project(
             slug: $project->slug,
             title: $project->title,
-            tagline: (string) $project->summary,
+            tagline: filled($project->tagline) ? (string) $project->tagline : (string) $project->summary,
             summary: (string) $project->summary,
             overview: (string) $project->description,
             problem: $project->problem,
@@ -126,6 +144,7 @@ final class ProjectRepository
             year: $project->year,
             role: $project->role,
             isDemo: $project->isDemo(),
+            liveStatus: $project->liveStatus(),
             updatedAt: $project->updated_at?->toAtomString(),
         );
     }

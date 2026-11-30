@@ -3,7 +3,6 @@
 namespace App\Support;
 
 use App\Models\Setting;
-use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -98,40 +97,17 @@ class PortfolioSettings
         $original = null;
 
         if ($originalPath !== '' && $disk->exists($originalPath)) {
-            $original = $this->publicUrl($originalPath, $disk);
+            $original = MediaUrl::path($originalPath);
         }
 
+        // Views pass these values through MediaUrl/components again, so keep
+        // them as root-relative paths instead of resolving them twice.
         return [
-            'photo' => $this->publicUrl($path, $disk),
+            'photo' => MediaUrl::path($path),
             'photo_alt' => $alt,
             'is_cutout' => filter_var(Setting::get(self::PROFILE_IMAGE_CUTOUT, '0'), FILTER_VALIDATE_BOOLEAN),
             'original' => $original,
         ];
-    }
-
-    /**
-     * Resolve a stored relative path to a public URL.
-     *
-     * Prefer direct public URLs that work even if the storage symlink is
-     * broken, then fall back to the disk URL without mutating the filesystem.
-     */
-    private function publicUrl(string $path, Filesystem $disk): string
-    {
-        $relative = ltrim($path, '/');
-
-        if (file_exists(public_path('storage/'.$relative))) {
-            return asset('storage/'.$relative);
-        }
-
-        if (file_exists(public_path($relative))) {
-            return asset($relative);
-        }
-
-        try {
-            return url($disk->url($relative));
-        } catch (\Throwable $exception) {
-            return url('storage/'.$relative);
-        }
     }
 
     /**
@@ -176,6 +152,10 @@ class PortfolioSettings
     /**
      * Forget the custom picture so the configured default is used again.
      *
+     * The description is intentionally kept: it describes the person, not the
+     * uploaded file, so it still applies to the default placeholder. Editors
+     * can clear it separately on the Profile screen.
+     *
      * The files themselves are deleted by the service that stored them, and
      * only after this succeeds — so a failed delete can never leave a
      * reference to a file that is already gone.
@@ -183,7 +163,6 @@ class PortfolioSettings
     public function clearProfileImage(): void
     {
         Setting::forget(self::PROFILE_IMAGE_PATH);
-        Setting::forget(self::PROFILE_IMAGE_ALT);
         Setting::forget(self::PROFILE_IMAGE_ORIGINAL_PATH);
         Setting::forget(self::PROFILE_IMAGE_CUTOUT);
     }
@@ -304,13 +283,19 @@ class PortfolioSettings
                 $profile[$key] = $stored[$key] ?? $profile[$key] ?? '';
             }
 
-            // Once the details are owned by the dashboard, a social link only
-            // appears when it has a value there — clearing it hides it.
-            $profile['socials'] = array_values(array_filter([
-                ['label' => 'GitHub', 'icon' => 'github', 'url' => $stored['github'] ?? ''],
-                ['label' => 'LinkedIn', 'icon' => 'linkedin', 'url' => $stored['linkedin'] ?? ''],
-                ['label' => 'X', 'icon' => 'x', 'url' => $stored['x'] ?? ''],
-            ], fn (array $social) => filled($social['url'])));
+            // Only take ownership of social links when the Profile form has
+            // actually saved at least one of them. Focused Home/Footer saves
+            // must not make configured links disappear; an intentionally saved
+            // empty value still hides that individual link.
+            $savedSocials = array_intersect(['github', 'linkedin', 'x'], array_keys($stored));
+
+            if ($savedSocials !== []) {
+                $profile['socials'] = array_values(array_filter([
+                    ['label' => 'GitHub', 'icon' => 'github', 'url' => $stored['github'] ?? ''],
+                    ['label' => 'LinkedIn', 'icon' => 'linkedin', 'url' => $stored['linkedin'] ?? ''],
+                    ['label' => 'X', 'icon' => 'x', 'url' => $stored['x'] ?? ''],
+                ], fn (array $social) => filled($social['url'])));
+            }
         }
 
         $image = $this->profileImage();

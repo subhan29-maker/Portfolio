@@ -81,16 +81,26 @@ const initPreviews = () => {
         }
 
         const original = target.getAttribute('src');
+        const wasHidden = target.hasAttribute('hidden');
+        let objectUrl = null;
 
         input.addEventListener('change', () => {
             const [file] = input.files ?? [];
 
+            if (objectUrl) {
+                URL.revokeObjectURL(objectUrl);
+                objectUrl = null;
+            }
+
             if (!file) {
                 target.setAttribute('src', original ?? '');
+                target.toggleAttribute('hidden', wasHidden);
                 return;
             }
 
-            target.src = URL.createObjectURL(file);
+            objectUrl = URL.createObjectURL(file);
+            target.src = objectUrl;
+            target.hidden = false;
         });
     });
 };

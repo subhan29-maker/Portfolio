@@ -56,6 +56,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Trusted Hosts
+    |--------------------------------------------------------------------------
+    |
+    | Comma-separated host names accepted by Laravel's trusted-host middleware
+    | in production. When empty, the host from APP_URL plus localhost and
+    | 127.0.0.1 are used. Set this explicitly on the production deployment.
+    |
+    */
+
+    'trusted_hosts' => env('APP_TRUSTED_HOSTS', ''),
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Timezone
     |--------------------------------------------------------------------------
     |

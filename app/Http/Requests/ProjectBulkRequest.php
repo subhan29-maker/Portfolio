@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\ProjectLiveStatus;
 use App\Enums\ProjectStatus;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -30,6 +31,7 @@ class ProjectBulkRequest extends FormRequest
             'projects.*.title' => ['nullable', 'string', 'max:150'],
             'projects.*.summary' => ['nullable', 'string', 'max:300'],
             'projects.*.status' => ['required', Rule::enum(ProjectStatus::class)],
+            'projects.*.live_status' => ['sometimes', 'required', Rule::enum(ProjectLiveStatus::class)],
             'projects.*.is_featured' => ['required', 'boolean'],
             'projects.*.sort_order' => ['required', 'integer', 'min:0', 'max:99999'],
         ];

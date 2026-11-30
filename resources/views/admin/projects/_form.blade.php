@@ -12,6 +12,26 @@
     $tags = fn (string $key) => old($key, $isEdit ? implode(', ', (array) ($project->{$key} ?? [])) : '');
 
     $statuses = \App\Enums\ProjectStatus::options();
+    $liveStatusOptions = \App\Enums\ProjectLiveStatus::options();
+
+    // Resolve current media once so the preview, the stored path and the
+    // explicit removal control always refer to the same item.
+    $coverPreview = $isEdit && filled($project->cover_image)
+        ? \App\Support\MediaUrl::url($project->cover_image, false, 'images/placeholder.svg')
+        : null;
+
+    $galleryAlts = $isEdit ? array_values((array) ($project->gallery_alt ?? [])) : [];
+
+    $galleryItems = $isEdit
+        ? collect((array) ($project->gallery ?? []))
+            ->filter(fn ($path) => is_string($path) && filled($path))
+            ->map(fn (string $path, int $index) => [
+                'path' => $path,
+                'url' => \App\Support\MediaUrl::url($path, false, 'images/placeholder.svg'),
+                'alt' => array_key_exists($index, $galleryAlts) ? trim((string) $galleryAlts[$index]) : '',
+            ])
+            ->all()
+        : [];
 @endphp
 
 <div class="admin-columns">
@@ -46,6 +66,16 @@
                             :value="$value('summary')"
                             hint="One or two sentences. Shown on project cards and in search results. Up to 300 characters."
                             :rows="3"
+                        />
+                    </div>
+
+                    <div class="field--full">
+                        <x-form.input
+                            name="tagline"
+                            label="Detail-page tagline"
+                            :value="$value('tagline')"
+                            hint="The short line under the title on the public case study. Leave empty to reuse the summary."
+                            placeholder="A short, specific tagline"
                         />
                     </div>
 
@@ -214,6 +244,15 @@
                     required
                 />
 
+                <x-form.select
+                    name="live_status"
+                    label="Live status"
+                    :options="$liveStatusOptions"
+                    :value="$value('live_status', \App\Enums\ProjectLiveStatus::Automatic->value)"
+                    hint="Automatic follows the Live demo URL. Manual choices are saved and are never overridden by a URL change."
+                    required
+                />
+
                 <x-form.input
                     name="sort_order"
                     label="Display position"
@@ -247,9 +286,9 @@
             </div>
 
             <div class="admin-card__body">
-                @if ($isEdit && $project->coverUrl(false))
+                @if ($isEdit && filled($project->cover_image))
                     <div class="admin-media admin-media--current">
-                        <img class="admin-media__preview" src="{{ $project->coverUrl(false) }}" alt="Current cover for {{ $project->title }}">
+                        <img class="admin-media__preview" src="{{ $coverPreview }}" alt="Current cover for {{ $project->title }}">
 
                         <div>
                             <p class="admin-media__caption">{{ $project->cover_image }}</p>
@@ -267,7 +306,10 @@
                 <x-form.file
                     name="cover_image"
                     label="Upload a new cover"
-                    hint="JPG, PNG or WebP, up to 4 MB. A wide screenshot works best."
+                    :hint="'JPG, PNG or WebP, up to '.$imageUploadLabel.'. A wide screenshot works best.'"
+                    accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                    :max-bytes="$imageUploadMaxBytes"
+                    :max-label="$imageUploadLabel"
                     preview="#cover-preview"
                 />
 
@@ -275,9 +317,9 @@
                 <img
                     class="admin-media__preview"
                     id="cover-preview"
-                    src="{{ $isEdit ? ($project->coverUrl(false) ?? '') : '' }}"
+                    src="{{ $coverPreview ?? '' }}"
                     alt=""
-                    @unless ($isEdit && $project->coverUrl(false)) hidden @endunless
+                    @unless ($coverPreview) hidden @endunless
                 >
             </div>
         </section>
@@ -290,20 +332,30 @@
 
             <div class="admin-card__body">
                 <p class="admin-media__caption" style="margin-bottom: 0.85rem;">
-                    Extra screenshots shown on the public project page, after the cover.
+                    Extra screenshots shown on the public project page, after the cover. Image descriptions can be edited here after saving.
                 </p>
 
-                @if ($isEdit && $project->galleryUrls(false) !== [])
+                @if ($galleryItems !== [])
                     <div class="admin-media__grid" style="margin-bottom: 1rem;">
-                        @foreach ($project->galleryUrls(false) as $index => $src)
+                        @foreach ($galleryItems as $index => $item)
                             <div class="admin-media__item">
-                                <img class="admin-media__preview" src="{{ $src }}" alt="Gallery image {{ $index + 1 }} for {{ $project->title }}">
+                                <img class="admin-media__preview" src="{{ $item['url'] }}" alt="Gallery image {{ $index + 1 }} for {{ $project->title }}">
 
                                 <x-form.checkbox
                                     name="remove_gallery[]"
+                                    id="remove-gallery-{{ $index }}"
                                     label="Remove"
-                                    value="{{ $project->gallery[$index] }}"
-                                    :checked="in_array($project->gallery[$index], (array) old('remove_gallery', []), true)"
+                                    value="{{ $item['path'] }}"
+                                    :checked="in_array($item['path'], (array) old('remove_gallery', []), true)"
+                                />
+
+                                <x-form.input
+                                    name="gallery_alt[{{ $index }}]"
+                                    id="gallery-alt-{{ $index }}"
+                                    label="Image description"
+                                    :value="$item['alt']"
+                                    hint="Describe this screenshot for screen readers. Leave empty if it is purely decorative."
+                                    placeholder="What this screenshot shows"
                                 />
                             </div>
                         @endforeach
@@ -313,8 +365,10 @@
                 <x-form.file
                     name="gallery[]"
                     label="Add images"
-                    hint="JPG, PNG or WebP, up to 4 MB each. Choose more than one at once if you like."
-                    :required="false"
+                    :hint="'JPG, PNG or WebP, up to '.$imageUploadLabel.' each. Choose more than one at once if you like.'"
+                    accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                    :max-bytes="$imageUploadMaxBytes"
+                    :max-label="$imageUploadLabel"
                     multiple
                 />
             </div>

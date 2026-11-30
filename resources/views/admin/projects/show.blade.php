@@ -40,6 +40,14 @@
                             </div>
 
                             <div>
+                                <dt>Live status</dt>
+                                <dd>
+                                    <span class="badge {{ $project->liveStatus()->badgeModifier() }}">{{ $project->liveStatusLabel() }}</span>
+                                    <span class="admin-table__meta">{{ $project->liveStatus()->label() }}</span>
+                                </dd>
+                            </div>
+
+                            <div>
                                 <dt>Summary</dt>
                                 <dd>{{ $project->summary ?: '—' }}</dd>
                             </div>
@@ -161,8 +169,12 @@
                     </div>
 
                     <div class="admin-card__body">
-                        @if ($project->coverUrl(false))
-                            <img class="admin-media__preview" src="{{ $project->coverUrl(false) }}" alt="Cover for {{ $project->title }}">
+                        @if (filled($project->cover_image))
+                            <img
+                                class="admin-media__preview"
+                                src="{{ \App\Support\MediaUrl::url($project->cover_image, false, 'images/placeholder.svg') }}"
+                                alt="Cover for {{ $project->title }}"
+                            >
                         @else
                             <p class="admin-media__caption">No cover image.</p>
                         @endif
@@ -175,12 +187,22 @@
                     </div>
 
                     <div class="admin-card__body">
-                        @if ($project->galleryUrls(false) === [])
+                        @if (collect((array) ($project->gallery ?? []))->filter(fn ($path) => is_string($path) && filled($path))->isEmpty())
                             <p class="admin-media__caption">No gallery images.</p>
                         @else
+                            @php
+                                $galleryAlts = array_values((array) ($project->gallery_alt ?? []));
+                            @endphp
+
                             <div class="admin-media__grid">
-                                @foreach ($project->galleryUrls(false) as $index => $src)
-                                    <img class="admin-media__preview" src="{{ $src }}" alt="Gallery image {{ $index + 1 }} for {{ $project->title }}">
+                                @foreach ((array) ($project->gallery ?? []) as $index => $path)
+                                    @continue (! is_string($path) || blank($path))
+
+                                    <img
+                                        class="admin-media__preview"
+                                        src="{{ \App\Support\MediaUrl::url($path, false, 'images/placeholder.svg') }}"
+                                        alt="{{ array_key_exists($index, $galleryAlts) ? trim((string) $galleryAlts[$index]) : 'Gallery image '.($index + 1).' for '.$project->title }}"
+                                    >
                                 @endforeach
                             </div>
                         @endif

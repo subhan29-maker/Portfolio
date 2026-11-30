@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin\Concerns;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Move one ordered record up or down, then renumber the list.
@@ -51,12 +52,14 @@ trait ReordersRecords
         $moving = array_splice($items, $index, 1)[0];
         array_splice($items, $target, 0, [$moving]);
 
-        foreach ($items as $position => $item) {
-            $next = $position + 1;
+        DB::transaction(function () use ($items): void {
+            foreach ($items as $position => $item) {
+                $next = $position + 1;
 
-            if ((int) $item->sort_order !== $next) {
-                $item->update(['sort_order' => $next]);
+                if ((int) $item->sort_order !== $next) {
+                    $item->update(['sort_order' => $next]);
+                }
             }
-        }
+        });
     }
 }

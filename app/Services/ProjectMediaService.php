@@ -38,9 +38,11 @@ class ProjectMediaService
     /**
      * Delete a stored file if it still exists.
      *
-     * Only managed storage paths are ever touched: an absolute URL or a
-     * site-root path points at an asset this service does not own, so it is
-     * left alone rather than deleted from the wrong place.
+     * Only managed storage paths are ever touched: an absolute URL, a
+     * site-root path, a traversal, or anything outside the project directories
+     * points at an asset this service does not own, so it is left alone. Legacy
+     * seeded paths under images/projects/ are included because the seeder
+     * copies them into the same public disk.
      */
     public function delete(?string $path): void
     {
@@ -48,7 +50,20 @@ class ProjectMediaService
             return;
         }
 
-        if (preg_match('#^(https?:)?//#i', $path) === 1 || str_starts_with($path, '/')) {
+        $path = str_replace('\\', '/', ltrim(trim($path), '/'));
+
+        if (str_starts_with($path, 'storage/')) {
+            $path = substr($path, strlen('storage/'));
+        }
+
+        if (
+            preg_match('#^(https?:)?//#i', $path) === 1
+            || str_starts_with($path, '/')
+            || str_contains($path, "\0")
+            || str_contains($path, '..')
+            || preg_match('#^[a-z]:#i', $path) === 1
+            || ! (str_starts_with($path, 'projects/') || str_starts_with($path, 'images/projects/'))
+        ) {
             return;
         }
 

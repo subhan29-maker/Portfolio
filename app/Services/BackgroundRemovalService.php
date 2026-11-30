@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\IniSize;
 use GdImage;
 use Illuminate\Support\Facades\Log;
 use SplFixedArray;
@@ -757,7 +758,7 @@ class BackgroundRemovalService
 
     private function hasMemoryFor(int $width, int $height): bool
     {
-        $limit = $this->iniBytes((string) ini_get('memory_limit'));
+        $limit = IniSize::bytes(ini_get('memory_limit'));
 
         if ($limit === null) {
             return true;
@@ -766,29 +767,5 @@ class BackgroundRemovalService
         $estimated = ($width * $height * 4) * 2 + self::MEMORY_HEADROOM_BYTES;
 
         return (memory_get_usage(true) + $estimated) < $limit;
-    }
-
-    private function iniBytes(string $value): ?int
-    {
-        $value = strtoupper(trim($value));
-
-        if ($value === '' || $value === '0' || $value === '-1') {
-            return null;
-        }
-
-        $number = (float) $value;
-        $unit = substr($value, -1);
-        $bytes = match ($unit) {
-            'K' => $number * 1024,
-            'M' => $number * 1024 * 1024,
-            'G' => $number * 1024 * 1024 * 1024,
-            default => $number,
-        };
-
-        if ($bytes <= 0) {
-            return null;
-        }
-
-        return (int) floor($bytes);
     }
 }

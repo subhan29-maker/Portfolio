@@ -10,13 +10,15 @@
     'inputmode' => null,
     'wrapperClass' => '',
     'floating' => false,
+    'id' => null,
 ])
 
 @php
+    $id ??= $name;
     $hasError = $errors->has($name);
     $describedBy = collect([
-        filled($hint) ? $name.'-hint' : null,
-        $hasError ? $name.'-error' : null,
+        filled($hint) ? $id.'-hint' : null,
+        $hasError ? $id.'-error' : null,
     ])->filter()->implode(' ');
 
     $controlPlaceholder = $floating
@@ -29,7 +31,7 @@
         <div class="field__float">
             <input
                 class="field__control input"
-                id="{{ $name }}"
+                id="{{ $id }}"
                 name="{{ $name }}"
                 type="{{ $type }}"
                 value="{{ old($name, $value) }}"
@@ -42,7 +44,7 @@
                 {{ $attributes }}
             >
 
-            <label class="field__label field__label--float" for="{{ $name }}">
+            <label class="field__label field__label--float" for="{{ $id }}">
                 {{ $label }}
                 @unless ($required)
                     <span class="field__optional">optional</span>
@@ -50,7 +52,7 @@
             </label>
         </div>
     @else
-        <label class="field__label" for="{{ $name }}">
+        <label class="field__label" for="{{ $id }}">
             {{ $label }}
             @unless ($required)
                 <span class="field__optional">optional</span>
@@ -59,7 +61,7 @@
 
         <input
             class="field__control input"
-            id="{{ $name }}"
+            id="{{ $id }}"
             name="{{ $name }}"
             type="{{ $type }}"
             value="{{ old($name, $value) }}"
@@ -74,11 +76,11 @@
     @endif
 
     @if (filled($hint))
-        <p class="field__hint" id="{{ $name }}-hint">{{ $hint }}</p>
+        <p class="field__hint" id="{{ $id }}-hint">{{ $hint }}</p>
     @endif
 
     @error($name)
-        <p class="field__error" id="{{ $name }}-error">
+        <p class="field__error" id="{{ $id }}-error">
             <x-icon name="alert" class="icon--sm" />
             {{ $message }}
         </p>

@@ -6,7 +6,7 @@
 ])
 
 <div class="pcard-wrap{{ $wide ? ' pcard-wrap--wide' : '' }}" data-reveal="up" data-reveal-delay="{{ $delay }}">
-    <article class="pcard{{ $project->hasExternalLinks() ? ' pcard--has-actions' : '' }}" data-card-fx>
+    <article class="pcard{{ $project->hasExternalLinks() || $project->isLive() ? ' pcard--has-actions' : '' }}" data-card-fx>
         <a class="pcard__link" href="{{ route('projects.show', $project->slug) }}" data-cursor="View case" aria-label="View {{ $project->title }} case study">
         <span class="pcard__spot" aria-hidden="true"></span>
 
@@ -69,9 +69,9 @@
         </div>
         </a>
 
-        @if ($project->hasExternalLinks())
+        @if ($project->hasExternalLinks() || $project->isLive())
             <div class="pcard__actions" aria-label="{{ $project->title }} links">
-                @if (filled($project->demoUrl))
+                @if ($project->hasLiveLink())
                     <a
                         class="pcard__action"
                         href="{{ $project->demoUrl }}"
@@ -82,6 +82,8 @@
                         <x-icon name="external-link" class="icon--sm" />
                         <span>Live</span>
                     </a>
+                @elseif ($project->isLive())
+                    <span class="pcard__action" aria-label="{{ $project->title }} is live">Live</span>
                 @endif
 
                 @if (filled($project->repoUrl))

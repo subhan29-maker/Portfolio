@@ -2,13 +2,14 @@
 
 namespace App\Models;
 
+use App\Enums\ProjectLiveStatus;
 use App\Enums\ProjectStatus;
 use App\Portfolio\ProjectRepository;
+use App\Support\MediaUrl;
 use Database\Factories\ProjectFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * A portfolio project as stored by this application.
@@ -28,6 +29,7 @@ class Project extends Model
         'title',
         'slug',
         'summary',
+        'tagline',
         'description',
         'problem',
         'purpose',
@@ -39,12 +41,14 @@ class Project extends Model
         'technologies',
         'category',
         'live_demo_url',
+        'live_status',
         'repository_url',
         'is_featured',
         'is_demo',
         'status',
         'cover_image',
         'gallery',
+        'gallery_alt',
         'sort_order',
         'published_at',
     ];
@@ -59,9 +63,11 @@ class Project extends Model
             'features' => 'array',
             'highlights' => 'array',
             'gallery' => 'array',
+            'gallery_alt' => 'array',
             'is_featured' => 'boolean',
             'is_demo' => 'boolean',
             'status' => ProjectStatus::class,
+            'live_status' => ProjectLiveStatus::class,
             'published_at' => 'datetime',
         ];
     }
@@ -166,24 +172,34 @@ class Project extends Model
     }
 
     /**
-     * Resolve a stored path on the public disk to an absolute URL.
+     * The saved mode, with a safe fallback for rows written before this field.
+     */
+    public function liveStatus(): ProjectLiveStatus
+    {
+        return $this->live_status ?? ProjectLiveStatus::Automatic;
+    }
+
+    public function isLive(): bool
+    {
+        return $this->liveStatus()->isLive(filled($this->live_demo_url));
+    }
+
+    public function liveStatusLabel(): string
+    {
+        return $this->isLive() ? 'Live' : 'Live Not Yet';
+    }
+
+    /**
+     * Resolve a stored media path to a URL for the current request host.
      *
-     * Values that already are absolute URLs are returned untouched, so a bad
-     * row can never be prefixed twice.
+     * Both public-disk uploads and legacy public-root assets are supported.
+     * Absolute and protocol-relative URLs are rejected because managed media
+     * is local, and blank values stay blank so callers can distinguish "no
+     * image" from a missing file.
      */
     protected function mediaUrl(?string $path, bool $absolute = true): ?string
     {
-        if (blank($path)) {
-            return null;
-        }
-
-        if (preg_match('#^(https?:)?//#i', $path) === 1) {
-            return $path;
-        }
-
-        $url = Storage::disk('public')->url(ltrim($path, '/'));
-
-        return $absolute ? url($url) : $url;
+        return MediaUrl::url($path, $absolute);
     }
 
     public function coverUrl(bool $absolute = true): ?string

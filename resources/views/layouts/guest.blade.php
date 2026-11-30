@@ -14,7 +14,7 @@
     @fonts
     @vite(['resources/css/admin.css', 'resources/js/admin.js'])
 
-    <script>
+    <script nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">
         document.documentElement.classList.add('js');
     </script>
 </head>

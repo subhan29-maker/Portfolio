@@ -2,9 +2,9 @@
 
 namespace App\Http\Requests;
 
+use App\Rules\ValidImageFile;
 use App\Services\ProfileImageService;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Http\UploadedFile;
 
 /**
  * Validation for the Profile & settings screen.
@@ -37,40 +37,7 @@ class UpdateProfileRequest extends FormRequest
                 'mimetypes:image/jpeg,image/png,image/webp',
                 'extensions:jpg,jpeg,png,webp',
                 'max:'.$photoMaxKilobytes,
-                static function (string $attribute, mixed $value, \Closure $fail): void {
-                    if (! $value instanceof UploadedFile || ! $value->isValid()) {
-                        return;
-                    }
-
-                    $path = $value->getRealPath();
-
-                    if ($path === false || $value->getSize() < 1) {
-                        $fail('The picture is empty or could not be read. Choose another image.');
-
-                        return;
-                    }
-
-                    $info = @getimagesize($path);
-
-                    if (! is_array($info) || ($info[0] ?? 0) < 1 || ($info[1] ?? 0) < 1) {
-                        $fail('The picture is not a readable image. It may be corrupted; choose another image.');
-
-                        return;
-                    }
-
-                    $mime = (new \finfo(FILEINFO_MIME_TYPE))->file($path);
-                    $extension = strtolower($value->getClientOriginalExtension());
-                    $allowedExtensions = match ($mime) {
-                        'image/jpeg' => ['jpg', 'jpeg'],
-                        'image/png' => ['png'],
-                        'image/webp' => ['webp'],
-                        default => [],
-                    };
-
-                    if (! in_array($extension, $allowedExtensions, true)) {
-                        $fail('The picture extension must match its actual image content. Use JPG/JPEG, PNG or WebP.');
-                    }
-                },
+                new ValidImageFile,
             ],
             'photo_alt' => ['nullable', 'string', 'max:160'],
 
@@ -91,9 +58,9 @@ class UpdateProfileRequest extends FormRequest
             'location' => ['nullable', 'string', 'max:120'],
 
             // Social links: hidden from the interface while empty.
-            'github' => ['nullable', 'url', 'max:2048'],
-            'linkedin' => ['nullable', 'url', 'max:2048'],
-            'x' => ['nullable', 'url', 'max:2048'],
+            'github' => ['nullable', 'url:http,https', 'max:2048'],
+            'linkedin' => ['nullable', 'url:http,https', 'max:2048'],
+            'x' => ['nullable', 'url:http,https', 'max:2048'],
         ];
     }
 

@@ -55,7 +55,7 @@ Route::post('/contact', [ContactController::class, 'store'])
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'create'])->name('login');
     Route::post('/login', [LoginController::class, 'store'])
-        ->middleware('throttle:10,1')
+        ->middleware('throttle:login')
         ->name('login.store');
 });
 

@@ -132,6 +132,7 @@
                                     type="button"
                                     data-lightbox
                                     data-src="{{ asset($shot['src']) }}"
+                                    data-fallback="{{ asset('images/placeholder.svg') }}"
                                     data-alt="{{ $shotAlt }}"
                                     aria-label="Open screenshot: {{ $shotAlt }}"
                                 >
@@ -190,15 +191,22 @@
                             <dt class="detail-facts__term">Status</dt>
                             <dd class="detail-facts__value">{{ $project->isDemo ? 'Demo placeholder' : 'Case study' }}</dd>
                         </div>
+
+                        <div class="detail-facts__row">
+                            <dt class="detail-facts__term">Live status</dt>
+                            <dd class="detail-facts__value">{{ $project->liveStatusLabel() }}</dd>
+                        </div>
                     </dl>
 
-                    @if ($project->hasExternalLinks())
+                    @if ($project->hasExternalLinks() || $project->isLive())
                         <div class="detail-card__actions">
-                            @if (filled($project->demoUrl))
+                            @if ($project->hasLiveLink())
                                 <a class="btn btn--accent btn--sm btn--block" href="{{ $project->demoUrl }}" target="_blank" rel="noopener noreferrer">
-                                    <span class="btn__label">Live demo</span>
+                                    <span class="btn__label">View Live</span>
                                     <x-icon name="external-link" />
                                 </a>
+                            @elseif ($project->isLive())
+                                <span class="tag tag--acid">Live</span>
                             @endif
 
                             @if (filled($project->repoUrl))
@@ -260,7 +268,7 @@
         </button>
 
         <figure class="lightbox__figure">
-            <img class="lightbox__image" data-lightbox-image alt="">
+            <img class="lightbox__image" data-lightbox-image data-fallback="{{ asset('images/placeholder.svg') }}" alt="">
             <figcaption class="lightbox__caption" data-lightbox-caption></figcaption>
         </figure>
 

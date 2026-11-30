@@ -29,11 +29,13 @@ class ProjectsSeeder extends Seeder
             }
 
             $isDemo = (bool) ($entry['is_demo'] ?? false);
+            [$galleryPaths, $galleryAlts] = $this->publishGallery((array) ($entry['gallery'] ?? []));
 
             Project::create([
                 'slug' => $slug,
                 'title' => (string) ($entry['title'] ?? $slug),
                 'summary' => (string) ($entry['summary'] ?? ''),
+                'tagline' => filled($entry['tagline'] ?? null) ? (string) $entry['tagline'] : null,
                 'description' => (string) ($entry['overview'] ?? ''),
                 'problem' => filled($entry['problem'] ?? null) ? (string) $entry['problem'] : null,
                 'purpose' => filled($entry['purpose'] ?? null) ? (string) $entry['purpose'] : null,
@@ -44,12 +46,14 @@ class ProjectsSeeder extends Seeder
                 'year' => filled($entry['year'] ?? null) ? (string) $entry['year'] : null,
                 'technologies' => array_values(array_filter((array) ($entry['technologies'] ?? []))),
                 'live_demo_url' => filled($entry['demo_url'] ?? null) ? (string) $entry['demo_url'] : null,
+                'live_status' => 'automatic',
                 'repository_url' => filled($entry['repo_url'] ?? null) ? (string) $entry['repo_url'] : null,
                 'is_featured' => ! $isDemo,
                 'is_demo' => $isDemo,
                 'status' => 'published',
                 'cover_image' => $this->publishAsset((string) ($entry['cover'] ?? '')),
-                'gallery' => $this->publishGallery((array) ($entry['gallery'] ?? [])),
+                'gallery' => $galleryPaths,
+                'gallery_alt' => $galleryAlts,
                 'sort_order' => ($index + 1) * 10,
                 'published_at' => now(),
             ]);
@@ -72,24 +76,37 @@ class ProjectsSeeder extends Seeder
     }
 
     /**
-     * Copy every gallery image into public storage and return storage paths.
+     * Copy every gallery image into public storage, keeping its description.
      *
      * @param  array<int, mixed>  $gallery
-     * @return list<string>
+     * @return array{0: list<string>, 1: array<int, string>}
      */
     private function publishGallery(array $gallery): array
     {
         $paths = [];
+        $alts = [];
 
         foreach ($gallery as $shot) {
             $src = is_array($shot) ? (string) ($shot['src'] ?? '') : (string) $shot;
+            $alt = is_array($shot) ? trim((string) ($shot['alt'] ?? '')) : '';
 
-            if (filled($src) && ($stored = $this->publishAsset($src))) {
-                $paths[] = $stored;
+            if ($src === '' || ($stored = $this->publishAsset($src)) === null || $stored === '') {
+                continue;
+            }
+
+            if (in_array($stored, $paths, true)) {
+                continue;
+            }
+
+            $index = count($paths);
+            $paths[] = $stored;
+
+            if ($alt !== '') {
+                $alts[$index] = $alt;
             }
         }
 
-        return array_values(array_unique($paths));
+        return [$paths, $alts];
     }
 
     /**

@@ -29,6 +29,15 @@ export function initLightbox() {
         const alt = trigger.dataset.alt ?? '';
 
         if (image && src) {
+            const fallback = trigger.dataset.fallback;
+
+            if (fallback) {
+                image.dataset.fallback = fallback;
+            }
+
+            // Each screenshot starts with a clean fallback state, so a failed
+            // previous image cannot suppress the placeholder for this one.
+            image.dataset.fallbackApplied = 'false';
             image.src = src;
             image.alt = alt;
         }

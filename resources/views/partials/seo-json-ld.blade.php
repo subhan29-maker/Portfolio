@@ -1,5 +1,7 @@
 @php
-    $siteUrl = config('app.url', url('/'));
+    // Use the current request host so structured data follows the site the
+    // visitor is actually browsing, including local and staging origins.
+    $siteUrl = url('/');
     $identity = trim(implode(' — ', array_filter([
         trim((string) ($profile['name'] ?? '')),
         trim((string) ($profile['role'] ?? '')),
@@ -13,8 +15,14 @@
     if (filled($profile['email'] ?? null)) {
         $person['email'] = $profile['email'];
     }
-    if (filled($profile['github'] ?? null)) {
-        $person['sameAs'] = array_filter([$profile['github'], $profile['linkedin'] ?? null]);
+    $socials = array_values(array_filter([
+        $profile['github'] ?? null,
+        $profile['linkedin'] ?? null,
+        $profile['x'] ?? null,
+    ]));
+
+    if ($socials !== []) {
+        $person['sameAs'] = $socials;
     }
     $website = [
         '@type' => 'WebSite',
@@ -39,4 +47,4 @@
         ],
     ];
 @endphp
-<script type="application/ld+json">{!! json_encode($graph, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT) !!}</script>
+<script type="application/ld+json" nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">{!! json_encode($graph, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT) !!}</script>

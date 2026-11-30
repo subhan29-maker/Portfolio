@@ -5,9 +5,9 @@ namespace App\Support;
 /**
  * Small textarea-to-array helpers shared by the CMS content controllers.
  *
- * Editors type plain text rather than JSON. Each helper trims blank lines,
- * preserves the order the editor used, and removes accidental duplicates
- * where a duplicate would only repeat the same public row.
+ * Editors type plain text rather than JSON. Each helper trims blank lines and
+ * preserves every non-empty line in the order the editor used, including
+ * repeated lines that an editor may have entered deliberately.
  */
 final class ContentLists
 {

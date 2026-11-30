@@ -1276,6 +1276,7 @@ class ContentManagementTest extends TestCase
         $this->get(route('contact'))
             ->assertOk()
             ->assertSeeText('Contact Title')
+            ->assertSeeText('Contact meta.')
             ->assertSeeText('Channels Title')
             ->assertSeeText('Hints Title')
             ->assertSeeText('Form Title');
@@ -1287,6 +1288,8 @@ class ContentManagementTest extends TestCase
         $this->get(route('contact'))
             ->assertOk()
             ->assertDontSeeText('Contact Title')
+            ->assertDontSeeText('Contact meta.')
+            ->assertDontSeeText('I usually reply within one to two working days.')
             ->assertDontSeeText('Channels Title')
             ->assertDontSeeText('Hints Title')
             ->assertDontSeeText('Form Title')

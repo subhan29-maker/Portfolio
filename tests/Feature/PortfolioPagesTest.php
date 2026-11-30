@@ -2,10 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Enums\ProjectLiveStatus;
 use App\Models\Project;
 use App\Portfolio\ProjectRepository;
 use Database\Seeders\ProjectsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class PortfolioPagesTest extends TestCase
@@ -89,6 +91,7 @@ class PortfolioPagesTest extends TestCase
         $response->assertSeeText('Overview');
         $response->assertSeeText('Key features');
         $response->assertSeeText('Demo placeholder');
+        $response->assertSee('Inventory Dashboard — stock overview placeholder screenshot', false);
     }
 
     public function test_unknown_project_slug_returns_a_not_found_response(): void
@@ -201,6 +204,66 @@ class PortfolioPagesTest extends TestCase
         $response->assertSee('https://github.com/example/linked-project', false);
         $response->assertSeeText('Live');
         $response->assertSeeText('GitHub');
+    }
+
+    /**
+     * @return array<string, array{ProjectLiveStatus, bool, string, bool}>
+     */
+    public static function liveStatusDisplayCases(): array
+    {
+        return [
+            'automatic follows a saved URL' => [ProjectLiveStatus::Automatic, true, 'Live', true],
+            'automatic without a URL is not yet live' => [ProjectLiveStatus::Automatic, false, 'Live Not Yet', false],
+            'manual live links when a URL exists' => [ProjectLiveStatus::ManualLive, true, 'Live', true],
+            'manual live has no link when the URL is empty' => [ProjectLiveStatus::ManualLive, false, 'Live', false],
+            'manual not yet overrides a saved URL' => [ProjectLiveStatus::ManualNotYet, true, 'Live Not Yet', false],
+        ];
+    }
+
+    #[DataProvider('liveStatusDisplayCases')]
+    public function test_public_pages_show_the_saved_live_status_and_link_only_when_allowed(
+        ProjectLiveStatus $mode,
+        bool $hasUrl,
+        string $expectedLabel,
+        bool $expectsLink,
+    ): void {
+        $url = $hasUrl ? 'https://live-status.example/app' : null;
+
+        Project::factory()->published()->create([
+            'title' => 'Live Status Project',
+            'slug' => 'live-status-project',
+            'live_demo_url' => $url,
+            'live_status' => $mode,
+        ]);
+
+        $detail = $this->get(route('projects.show', 'live-status-project'));
+
+        $detail->assertOk()
+            ->assertSeeText('Live status')
+            ->assertSeeText($expectedLabel);
+
+        $index = $this->get(route('projects.index'));
+
+        $index->assertOk()
+            ->assertSeeText('Live Status Project');
+
+        if ($expectsLink) {
+            $detail->assertSee('href="'.$url.'"', false)->assertSeeText('View Live');
+            $index->assertSee('href="'.$url.'"', false);
+        } else {
+            $detail->assertDontSeeText('View Live');
+
+            if ($hasUrl) {
+                $detail->assertDontSee((string) $url, false);
+                $index->assertDontSee((string) $url, false);
+            }
+        }
+
+        if ($expectedLabel === 'Live Not Yet') {
+            $detail->assertDontSeeText('View Live');
+        } else {
+            $detail->assertDontSeeText('Live Not Yet');
+        }
     }
 
     public function test_footer_renders_a_whatsapp_link_only_when_a_number_is_configured(): void

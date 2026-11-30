@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\AddSecurityHeaders;
 use App\Http\Middleware\EnsureAdmin;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -17,6 +18,43 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'admin' => EnsureAdmin::class,
         ]);
+
+        $middleware->web(append: [AddSecurityHeaders::class]);
+
+        // Reject unexpected Host headers in production so a poisoned Host
+        // cannot be stored as an external post-login "intended" URL.
+        $middleware->trustHosts(static function (): array {
+            $hosts = array_values(array_filter(array_map(
+                'trim',
+                explode(',', (string) config('app.trusted_hosts', '')),
+            )));
+
+            if ($hosts === []) {
+                $appHost = parse_url((string) config('app.url'), PHP_URL_HOST);
+
+                if (is_string($appHost) && $appHost !== '') {
+                    $hosts[] = $appHost;
+                }
+
+                foreach (['localhost', '127.0.0.1'] as $developmentHost) {
+                    if (! in_array($developmentHost, $hosts, true)) {
+                        $hosts[] = $developmentHost;
+                    }
+                }
+            }
+
+            return $hosts;
+        }, false);
+
+        // Deployments behind a known reverse proxy can opt in explicitly.
+        $proxies = array_values(array_filter(array_map(
+            'trim',
+            explode(',', (string) env('TRUSTED_PROXIES', '')),
+        )));
+
+        if ($proxies !== []) {
+            $middleware->trustProxies($proxies);
+        }
 
         // Any guest who reaches a protected page is sent to the sign-in form.
         $middleware->redirectGuestsTo(fn () => route('login'));

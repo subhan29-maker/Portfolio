@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\ProjectLiveStatus;
 use App\Enums\ProjectStatus;
 use App\Models\Project;
 use App\Models\User;
@@ -10,6 +11,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Storage;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class ProjectManagementTest extends TestCase
@@ -147,6 +149,54 @@ class ProjectManagementTest extends TestCase
             ->assertSee('Clear filters');
     }
 
+    public function test_the_project_library_offers_a_live_status_control_for_each_project(): void
+    {
+        $project = Project::factory()->published()->manualLive()->create([
+            'title' => 'Manually Live Project',
+        ]);
+
+        $this->actingAs($this->admin())
+            ->get(route('admin.projects.index'))
+            ->assertOk()
+            ->assertSee('name="projects['.$project->id.'][live_status]"', false)
+            ->assertSee('Manual — Live')
+            ->assertSee('Shows Live');
+    }
+
+    public function test_inline_library_save_persists_live_status_without_touching_urls_or_images(): void
+    {
+        $project = Project::factory()->published()->create([
+            'title' => 'Inline Project',
+            'live_demo_url' => 'https://example.test/inline-project',
+            'cover_image' => 'projects/covers/inline-project.png',
+            'gallery' => ['projects/gallery/inline-project.png'],
+        ]);
+
+        $this->actingAs($this->admin())
+            ->put(route('admin.projects.bulk'), [
+                'projects' => [
+                    $project->id => [
+                        'id' => $project->id,
+                        'title' => 'Inline Project',
+                        'summary' => $project->summary,
+                        'status' => ProjectStatus::Published->value,
+                        'live_status' => ProjectLiveStatus::ManualNotYet->value,
+                        'is_featured' => '0',
+                        'sort_order' => $project->sort_order,
+                    ],
+                ],
+            ])
+            ->assertRedirect(route('admin.projects.index'))
+            ->assertSessionHasNoErrors();
+
+        $project->refresh();
+
+        $this->assertSame(ProjectLiveStatus::ManualNotYet, $project->liveStatus());
+        $this->assertSame('https://example.test/inline-project', $project->live_demo_url);
+        $this->assertSame('projects/covers/inline-project.png', $project->cover_image);
+        $this->assertSame(['projects/gallery/inline-project.png'], $project->gallery);
+    }
+
     /*
     |------------------------------------------------------------------
     | Creating and editing
@@ -173,6 +223,9 @@ class ProjectManagementTest extends TestCase
             ->assertSee('Live demo URL')
             ->assertSee('Repository URL')
             ->assertSee('Publishing')
+            ->assertSee('name="live_status"', false)
+            ->assertSee('Manual — Live')
+            ->assertSee('Manual — Live Not Yet')
             ->assertSee('Display position')
             ->assertSee('Cover image')
             ->assertSee('Gallery')
@@ -365,6 +418,73 @@ class ProjectManagementTest extends TestCase
             ->assertRedirect(route('admin.projects.create'))
             ->assertSessionHasErrors('status')
             ->assertSessionHasInput('summary', 'Kept safe for the next attempt.');
+    }
+
+    /**
+     * @return array<string, array{ProjectLiveStatus}>
+     */
+    public static function liveStatusModes(): array
+    {
+        return [
+            'automatic' => [ProjectLiveStatus::Automatic],
+            'manual live' => [ProjectLiveStatus::ManualLive],
+            'manual not yet' => [ProjectLiveStatus::ManualNotYet],
+        ];
+    }
+
+    #[DataProvider('liveStatusModes')]
+    public function test_the_editor_saves_each_live_status_mode(ProjectLiveStatus $mode): void
+    {
+        $project = Project::factory()->create([
+            'title' => 'Status Project',
+            'status' => ProjectStatus::Draft,
+        ]);
+
+        $this->actingAs($this->admin())
+            ->put(route('admin.projects.update', $project), [
+                'title' => 'Status Project',
+                'status' => ProjectStatus::Draft->value,
+                'live_status' => $mode->value,
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame($mode, $project->fresh()->liveStatus());
+    }
+
+    public function test_an_unknown_live_status_is_rejected(): void
+    {
+        $project = Project::factory()->create();
+
+        $this->actingAs($this->admin())
+            ->put(route('admin.projects.update', $project), [
+                'title' => 'Odd Live Status',
+                'status' => ProjectStatus::Draft->value,
+                'live_status' => 'sometimes-live',
+            ])
+            ->assertSessionHasErrors('live_status');
+
+        $this->assertSame(ProjectLiveStatus::Automatic, $project->fresh()->liveStatus());
+    }
+
+    public function test_a_partial_update_does_not_overwrite_a_manual_live_status(): void
+    {
+        $project = Project::factory()->manualNotYet()->create([
+            'title' => 'Manual Project',
+            'status' => ProjectStatus::Draft,
+        ]);
+
+        $this->actingAs($this->admin())
+            ->put(route('admin.projects.update', $project), [
+                'title' => 'Renamed Without Mode',
+                'status' => ProjectStatus::Draft->value,
+            ])
+            ->assertSessionHasNoErrors();
+
+        $project->refresh();
+
+        $this->assertSame('Renamed Without Mode', $project->title);
+        $this->assertSame(ProjectLiveStatus::ManualNotYet, $project->liveStatus());
     }
 
     /*
@@ -587,6 +707,246 @@ class ProjectManagementTest extends TestCase
 
         $this->assertCount(2, $gallery, 'Unchecked gallery images are kept; new ones are added.');
         Storage::disk('public')->assertExists('projects/gallery/old.png');
+    }
+
+    public function test_project_forms_use_multipart_encoding_and_restrict_upload_types(): void
+    {
+        $project = Project::factory()->create();
+
+        $this->actingAs($this->admin())
+            ->get(route('admin.projects.create'))
+            ->assertOk()
+            ->assertSee('enctype="multipart/form-data"', false)
+            ->assertSee('accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"', false);
+
+        $this->actingAs($this->admin())
+            ->get(route('admin.projects.edit', $project))
+            ->assertOk()
+            ->assertSee('enctype="multipart/form-data"', false)
+            ->assertSee('accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"', false);
+    }
+
+    public function test_a_cover_whose_extension_does_not_match_its_content_is_rejected(): void
+    {
+        Storage::fake('public');
+
+        $source = public_path('images/projects/thinkcode-crm-students.png');
+        $path = tempnam(sys_get_temp_dir(), 'portfolio-mislabelled-');
+        copy($source, $path);
+        $file = new UploadedFile($path, 'cover.jpg', 'image/jpeg', null, true);
+
+        $this->actingAs($this->admin())
+            ->post(route('admin.projects.store'), [
+                'title' => 'Wrong Extension',
+                'status' => 'draft',
+                'cover_image' => $file,
+            ])
+            ->assertSessionHasErrors('cover_image');
+
+        $this->assertDatabaseCount('projects', 0);
+    }
+
+    public function test_saving_without_a_replacement_keeps_the_existing_cover_and_gallery(): void
+    {
+        Storage::fake('public');
+
+        Storage::disk('public')->put('projects/covers/keep.png', 'cover');
+        Storage::disk('public')->put('projects/gallery/keep.png', 'gallery');
+
+        $project = Project::factory()->create([
+            'cover_image' => 'projects/covers/keep.png',
+            'gallery' => ['projects/gallery/keep.png'],
+        ]);
+
+        $this->actingAs($this->admin())
+            ->put(route('admin.projects.update', $project), [
+                'title' => 'Updated Without Images',
+                'status' => 'draft',
+            ])
+            ->assertRedirect();
+
+        $project->refresh();
+
+        $this->assertSame('projects/covers/keep.png', $project->cover_image);
+        $this->assertSame(['projects/gallery/keep.png'], $project->gallery);
+        Storage::disk('public')->assertExists('projects/covers/keep.png');
+        Storage::disk('public')->assertExists('projects/gallery/keep.png');
+    }
+
+    public function test_a_gallery_image_shared_with_the_cover_is_not_deleted(): void
+    {
+        Storage::fake('public');
+
+        Storage::disk('public')->put('projects/covers/shared.png', 'shared');
+
+        $project = Project::factory()->create([
+            'cover_image' => 'projects/covers/shared.png',
+            'gallery' => ['projects/covers/shared.png'],
+        ]);
+
+        $this->actingAs($this->admin())
+            ->put(route('admin.projects.update', $project), [
+                'title' => $project->title,
+                'status' => 'draft',
+                'remove_gallery' => ['projects/covers/shared.png'],
+            ])
+            ->assertRedirect();
+
+        $this->assertSame('projects/covers/shared.png', $project->fresh()->cover_image);
+        Storage::disk('public')->assertExists('projects/covers/shared.png');
+    }
+
+    public function test_gallery_total_limit_includes_existing_images(): void
+    {
+        Storage::fake('public');
+
+        $existing = collect(range(1, 12))
+            ->map(fn (int $index): string => 'projects/gallery/keep-'.$index.'.png')
+            ->all();
+
+        $project = Project::factory()->create(['gallery' => $existing]);
+
+        $this->actingAs($this->admin())
+            ->put(route('admin.projects.update', $project), [
+                'title' => $project->title,
+                'status' => 'draft',
+                'gallery' => [$this->fakeImage('extra.png')],
+            ])
+            ->assertSessionHasErrors('gallery');
+
+        $this->assertSame($existing, $project->fresh()->gallery);
+    }
+
+    public function test_gallery_removal_controls_have_unique_ids(): void
+    {
+        $project = Project::factory()->create([
+            'gallery' => [
+                'projects/gallery/first.png',
+                'projects/gallery/second.png',
+            ],
+        ]);
+
+        $this->actingAs($this->admin())
+            ->get(route('admin.projects.edit', $project))
+            ->assertOk()
+            ->assertSee('id="remove-gallery-0"', false)
+            ->assertSee('id="remove-gallery-1"', false)
+            ->assertSee('id="gallery-alt-0"', false)
+            ->assertSee('id="gallery-alt-1"', false)
+            ->assertSee('name="gallery_alt[0]"', false)
+            ->assertSee('name="gallery_alt[1]"', false);
+    }
+
+    public function test_gallery_descriptions_are_saved_and_follow_their_images(): void
+    {
+        Storage::fake('public');
+
+        $project = Project::factory()->published()->create([
+            'gallery' => [
+                'projects/gallery/first.png',
+                'projects/gallery/second.png',
+            ],
+            'gallery_alt' => [
+                'First screenshot',
+                'Second screenshot',
+            ],
+        ]);
+
+        $this->actingAs($this->admin())
+            ->get(route('admin.projects.edit', $project))
+            ->assertOk()
+            ->assertSee('value="First screenshot"', false)
+            ->assertSee('value="Second screenshot"', false);
+
+        // The description field keeps the original index, so removing the
+        // first image must not relabel the second one.
+        $this->actingAs($this->admin())
+            ->put(route('admin.projects.update', $project), [
+                'title' => $project->title,
+                'status' => 'published',
+                'remove_gallery' => ['projects/gallery/first.png'],
+                'gallery_alt' => [1 => 'Second screenshot, edited'],
+            ])
+            ->assertRedirect();
+
+        $fresh = $project->fresh();
+
+        $this->assertSame(['projects/gallery/second.png'], $fresh->gallery);
+        $this->assertSame(['Second screenshot, edited'], $fresh->gallery_alt);
+
+        $this->get(route('projects.show', $fresh))
+            ->assertOk()
+            ->assertSee('Second screenshot, edited', false);
+    }
+
+    public function test_external_image_paths_fall_back_to_the_placeholder(): void
+    {
+        $project = Project::factory()->published()->create([
+            'cover_image' => 'https://example.test/cover.png',
+            'gallery' => ['//example.test/gallery.png'],
+        ]);
+
+        $this->get(route('projects.show', $project))
+            ->assertOk()
+            ->assertDontSee('https://example.test/cover.png', false)
+            ->assertDontSee('//example.test/gallery.png', false)
+            ->assertSee('images/placeholder.svg', false);
+    }
+
+    public function test_public_project_media_uses_the_request_host(): void
+    {
+        Storage::fake('public');
+
+        Storage::disk('public')->put('projects/covers/host.png', 'cover');
+        Storage::disk('public')->put('projects/gallery/host-detail.png', 'gallery');
+
+        $project = Project::factory()->published()->create([
+            'title' => 'Host Neutral Project',
+            'cover_image' => 'projects/covers/host.png',
+            'gallery' => ['projects/gallery/host-detail.png'],
+        ]);
+
+        // Open the same content from a different origin than APP_URL. Media
+        // URLs must follow the request host, otherwise CSP blocks them.
+        $index = $this->get('http://localhost:8000/projects')
+            ->assertOk()
+            ->assertSee('http://localhost:8000/storage/projects/covers/host.png', false);
+
+        $detail = $this->get('http://localhost:8000/projects/'.$project->slug)
+            ->assertOk()
+            ->assertSee('http://localhost:8000/storage/projects/covers/host.png', false)
+            ->assertSee('http://localhost:8000/storage/projects/gallery/host-detail.png', false);
+
+        foreach ([$index->getContent(), $detail->getContent()] as $html) {
+            $this->assertStringNotContainsString((string) config('app.url').'/storage/', $html);
+        }
+    }
+
+    public function test_legacy_public_root_media_paths_render_without_a_storage_prefix(): void
+    {
+        $project = Project::factory()->published()->create([
+            'title' => 'Legacy Asset Project',
+            'cover_image' => 'images/placeholder.svg',
+        ]);
+
+        $this->get(route('projects.show', $project))
+            ->assertOk()
+            ->assertSee('/images/placeholder.svg', false)
+            ->assertDontSee('/storage/images/placeholder.svg', false);
+    }
+
+    public function test_missing_project_images_fall_back_to_the_placeholder(): void
+    {
+        $project = Project::factory()->published()->create([
+            'title' => 'Missing Media Project',
+            'cover_image' => 'projects/covers/missing.png',
+            'gallery' => ['projects/gallery/missing.png'],
+        ]);
+
+        $this->get(route('projects.show', $project))
+            ->assertOk()
+            ->assertSee(asset('images/placeholder.svg'), false)
+            ->assertSee('data-lightbox-image data-fallback="'.asset('images/placeholder.svg').'"', false);
     }
 
     /*

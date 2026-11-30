@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\ProjectLiveStatus;
 use App\Enums\ProjectStatus;
 use App\Http\Controllers\Admin\Concerns\ReordersRecords;
 use App\Http\Controllers\Controller;
@@ -9,11 +10,13 @@ use App\Http\Requests\ProjectBulkRequest;
 use App\Http\Requests\ProjectRequest;
 use App\Models\Project;
 use App\Services\ProjectMediaService;
+use App\Support\UploadLimit;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
+use Throwable;
 
 class ProjectController extends Controller
 {
@@ -21,6 +24,7 @@ class ProjectController extends Controller
 
     public function __construct(
         private ProjectMediaService $media,
+        private UploadLimit $uploadLimit,
     ) {}
 
     /**
@@ -60,24 +64,44 @@ class ProjectController extends Controller
         return view('admin.projects.create', [
             'project' => null,
             'nextSortOrder' => $this->nextSortOrder(),
+            ...$this->imageViewData(),
         ]);
     }
 
     public function store(ProjectRequest $request): RedirectResponse
     {
         $data = $this->validatedAttributes($request);
+        $stagedPaths = [];
 
-        if ($request->hasFile('cover_image')) {
-            $data['cover_image'] = $this->media->storeCover($request->file('cover_image'));
+        try {
+            if ($request->hasFile('cover_image')) {
+                $data['cover_image'] = $this->media->storeCover($request->file('cover_image'));
+                $stagedPaths[] = $data['cover_image'];
+            }
+
+            if ($request->hasFile('gallery')) {
+                $files = collect($request->file('gallery'))
+                    ->map(function (UploadedFile $file) use (&$stagedPaths): string {
+                        $path = $this->media->storeGalleryImage($file);
+                        $stagedPaths[] = $path;
+
+                        return $path;
+                    })
+                    ->values()
+                    ->all();
+
+                $data['gallery'] = $files;
+                $data['gallery_alt'] = $this->submittedGalleryAlts($request, array_keys($files));
+            }
+
+            // The record is committed before uploads are considered final. If
+            // the insert fails, staged files are rolled back below.
+            $project = DB::transaction(fn (): Project => Project::create($data));
+        } catch (Throwable $exception) {
+            $this->deleteStoredFiles($stagedPaths);
+
+            throw $exception;
         }
-
-        if ($request->hasFile('gallery')) {
-            $data['gallery'] = collect($request->file('gallery'))
-                ->map(fn (UploadedFile $file) => $this->media->storeGalleryImage($file))
-                ->all();
-        }
-
-        $project = Project::create($data);
 
         return redirect()
             ->route('admin.projects.edit', $project)
@@ -97,43 +121,92 @@ class ProjectController extends Controller
         return view('admin.projects.edit', [
             'project' => $project,
             'nextSortOrder' => $project->sort_order,
+            ...$this->imageViewData(),
         ]);
     }
 
     public function update(ProjectRequest $request, Project $project): RedirectResponse
     {
         $data = $this->validatedAttributes($request, $project);
+        $stagedPaths = [];
 
-        // Cover: explicit removal, then optional replacement.
-        if ($request->boolean('remove_cover') && $project->cover_image) {
-            $this->media->delete($project->cover_image);
-            $data['cover_image'] = null;
-        }
-
-        if ($request->hasFile('cover_image')) {
-            $this->media->delete($project->cover_image);
-            $data['cover_image'] = $this->media->storeCover($request->file('cover_image'));
-        }
-
-        // Gallery: remove selected images, then append any new uploads.
-        $gallery = (array) ($project->gallery ?? []);
-
-        foreach ((array) $request->input('remove_gallery', []) as $path) {
-            if (in_array($path, $gallery, true)) {
-                $this->media->delete($path);
-                $gallery = array_values(array_diff($gallery, [$path]));
+        try {
+            // Stage new uploads first so a failed store never leaves the
+            // database pointing at a file that was already removed.
+            if ($request->hasFile('cover_image')) {
+                $data['cover_image'] = $this->media->storeCover($request->file('cover_image'));
+                $stagedPaths[] = $data['cover_image'];
+            } elseif ($request->boolean('remove_cover') && $project->cover_image) {
+                $data['cover_image'] = null;
             }
-        }
 
-        foreach ((array) $request->file('gallery', []) as $file) {
-            if ($file instanceof UploadedFile) {
-                $gallery[] = $this->media->storeGalleryImage($file);
+            // Gallery: remove selected images, then append any new uploads.
+            // Descriptions stay aligned with their image even when an earlier
+            // item is removed, so deleting one screenshot cannot relabel the
+            // ones after it.
+            $existing = array_values((array) ($project->gallery ?? []));
+            $existingAlts = array_values((array) ($project->gallery_alt ?? []));
+            $removedGallery = [];
+            $keptPaths = [];
+            $keptAltIndexes = [];
+
+            foreach ($existing as $index => $path) {
+                if (is_string($path) && in_array($path, (array) $request->input('remove_gallery', []), true)) {
+                    $removedGallery[] = $path;
+
+                    continue;
+                }
+
+                if (! is_string($path) || $path === '') {
+                    continue;
+                }
+
+                $keptPaths[] = $path;
+                $keptAltIndexes[] = $index;
             }
+
+            $submitted = (array) $request->input('gallery_alt', []);
+            $submittedAlts = $this->submittedGalleryAlts($request, $keptAltIndexes);
+
+            foreach ($keptAltIndexes as $slot => $index) {
+                // A focused save that does not send descriptions keeps the
+                // stored ones; an explicitly submitted empty string clears one.
+                if (! array_key_exists($index, $submitted) && array_key_exists($index, $existingAlts)) {
+                    $submittedAlts[$slot] = trim((string) $existingAlts[$index]);
+                }
+            }
+
+            foreach ((array) $request->file('gallery', []) as $file) {
+                if ($file instanceof UploadedFile) {
+                    $path = $this->media->storeGalleryImage($file);
+                    $stagedPaths[] = $path;
+                    $keptPaths[] = $path;
+                    $submittedAlts[] = '';
+                }
+            }
+
+            $data['gallery'] = $keptPaths;
+            $data['gallery_alt'] = $submittedAlts;
+
+            // Old files are deleted only after the database commit succeeds.
+            // The database remains the source of truth if anything fails.
+            $pathsToDelete = $removedGallery;
+
+            if (array_key_exists('cover_image', $data) && $data['cover_image'] !== $project->cover_image) {
+                $pathsToDelete[] = $project->cover_image;
+            }
+
+            DB::transaction(fn () => $project->update($data));
+        } catch (Throwable $exception) {
+            $this->deleteStoredFiles($stagedPaths);
+
+            throw $exception;
         }
 
-        $data['gallery'] = array_values($gallery);
-
-        $project->update($data);
+        $this->deleteStoredFiles($pathsToDelete, [
+            $data['cover_image'] ?? $project->cover_image,
+            ...(array) ($data['gallery'] ?? []),
+        ]);
 
         return redirect()
             ->route('admin.projects.edit', $project)
@@ -156,6 +229,9 @@ class ProjectController extends Controller
                     'title' => $row['title'] ?? '',
                     'summary' => $row['summary'] ?? '',
                     'status' => ProjectStatus::from($row['status']),
+                    'live_status' => array_key_exists('live_status', $row)
+                        ? ProjectLiveStatus::from($row['live_status'])
+                        : ($project?->liveStatus() ?? ProjectLiveStatus::Automatic),
                     'is_featured' => (bool) $row['is_featured'],
                     'sort_order' => (int) $row['sort_order'],
                 ]);
@@ -194,13 +270,19 @@ class ProjectController extends Controller
 
     public function destroyGalleryImage(Project $project, int $index): RedirectResponse
     {
-        $gallery = (array) ($project->gallery ?? []);
+        $gallery = array_values((array) ($project->gallery ?? []));
+        $alts = array_values((array) ($project->gallery_alt ?? []));
 
         if (array_key_exists($index, $gallery)) {
-            $this->media->delete($gallery[$index]);
-            unset($gallery[$index]);
+            $path = $gallery[$index];
+            unset($gallery[$index], $alts[$index]);
 
-            $project->update(['gallery' => array_values($gallery)]);
+            DB::transaction(fn () => $project->update([
+                'gallery' => array_values($gallery),
+                'gallery_alt' => array_values($alts),
+            ]));
+
+            $this->deleteStoredFiles([$path], [$project->cover_image]);
         }
 
         return back()->with('status', 'Gallery image removed.');
@@ -209,14 +291,14 @@ class ProjectController extends Controller
     public function destroy(Project $project): RedirectResponse
     {
         $title = $project->title;
+        $cover = $project->cover_image;
+        $gallery = (array) ($project->gallery ?? []);
 
-        $this->media->delete($project->cover_image);
+        DB::transaction(fn () => $project->delete());
 
-        foreach ((array) ($project->gallery ?? []) as $path) {
-            $this->media->delete($path);
-        }
-
-        $project->delete();
+        // Cleanup is best-effort: an orphaned file is recoverable, a deleted
+        // record pointing at a missing file is not.
+        $this->deleteStoredFiles([$cover, ...$gallery]);
 
         return redirect()
             ->route('admin.projects.index')
@@ -233,6 +315,7 @@ class ProjectController extends Controller
         $data = [
             'title' => $request->string('title')->trim()->value(),
             'summary' => $request->input('summary'),
+            'tagline' => $request->input('tagline'),
             'description' => $request->input('description'),
             'problem' => $request->input('problem'),
             'purpose' => $request->input('purpose'),
@@ -249,6 +332,12 @@ class ProjectController extends Controller
             'is_demo' => $request->boolean('is_demo'),
             'status' => $request->input('status'),
         ];
+
+        // An omitted control means a partial save: keep the saved mode instead
+        // of silently reverting a deliberate manual choice to automatic.
+        if ($request->has('live_status')) {
+            $data['live_status'] = $request->input('live_status');
+        }
 
         // Display position: whatever was typed, otherwise keep the current one,
         // otherwise append to the end of the public list.
@@ -313,5 +402,65 @@ class ProjectController extends Controller
                 ->values()
                 ->all()
         );
+    }
+
+    /**
+     * Read the submitted gallery descriptions by their original image index.
+     *
+     * @param  list<int>  $indexes
+     * @return list<string>
+     */
+    private function submittedGalleryAlts(Request $request, array $indexes): array
+    {
+        $submitted = (array) $request->input('gallery_alt', []);
+        $alts = [];
+
+        foreach ($indexes as $slot => $index) {
+            $value = $submitted[$index] ?? '';
+            $alts[$slot] = is_string($value) ? trim($value) : '';
+        }
+
+        return $alts;
+    }
+
+    /**
+     * Upload limits shared by validation, the form hint and the browser guard.
+     *
+     * @return array<string, int|string>
+     */
+    private function imageViewData(): array
+    {
+        $kilobytes = $this->uploadLimit->kilobytes(ProjectRequest::MAX_IMAGE_KILOBYTES);
+
+        return [
+            'imageUploadKilobytes' => $kilobytes,
+            'imageUploadMaxBytes' => $kilobytes * 1024,
+            'imageUploadLabel' => $this->uploadLimit->label(ProjectRequest::MAX_IMAGE_KILOBYTES),
+        ];
+    }
+
+    /**
+     * Delete managed files without ever turning a successful database write
+     * into a failed request. A path still referenced by the project is kept.
+     *
+     * @param  array<int, string|null>  $paths
+     * @param  array<int, string|null>  $keep
+     */
+    private function deleteStoredFiles(array $paths, array $keep = []): void
+    {
+        $keep = array_values(array_filter($keep, static fn (?string $path): bool => filled($path)));
+        $paths = array_unique(array_filter($paths, static fn (?string $path): bool => filled($path)));
+
+        foreach ($paths as $path) {
+            if (in_array($path, $keep, true)) {
+                continue;
+            }
+
+            try {
+                $this->media->delete($path);
+            } catch (Throwable $exception) {
+                report($exception);
+            }
+        }
     }
 }

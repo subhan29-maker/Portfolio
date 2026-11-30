@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Support\IniSize;
+use App\Support\UploadLimit;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -31,8 +33,6 @@ class ProfileImageService
 
     private const APPLICATION_MAX_KILOBYTES = 20480;
 
-    private const POST_BODY_HEADROOM_KILOBYTES = 64;
-
     /**
      * The longest edge kept for the public profile picture. It is far larger
      * than the rendered size, so retina screens still get a sharp image while
@@ -61,6 +61,7 @@ class ProfileImageService
 
     public function __construct(
         private BackgroundRemovalService $backgroundRemoval,
+        private UploadLimit $uploadLimit,
         private string $disk = 'public',
     ) {}
 
@@ -174,19 +175,7 @@ class ProfileImageService
      */
     public function maximumUploadKilobytes(): int
     {
-        $limits = [self::APPLICATION_MAX_KILOBYTES];
-        $uploadLimit = $this->iniSizeKilobytes(ini_get('upload_max_filesize'));
-        $postLimit = $this->iniSizeKilobytes(ini_get('post_max_size'));
-
-        if ($uploadLimit !== null) {
-            $limits[] = $uploadLimit;
-        }
-
-        if ($postLimit !== null) {
-            $limits[] = max(1, $postLimit - self::POST_BODY_HEADROOM_KILOBYTES);
-        }
-
-        return max(1, min($limits));
+        return $this->uploadLimit->kilobytes(self::APPLICATION_MAX_KILOBYTES);
     }
 
     /**
@@ -194,13 +183,7 @@ class ProfileImageService
      */
     public function maximumUploadLabel(): string
     {
-        $kilobytes = $this->maximumUploadKilobytes();
-
-        if ($kilobytes % 1024 !== 0) {
-            return $kilobytes.' KB';
-        }
-
-        return (int) ($kilobytes / 1024).' MB';
+        return $this->uploadLimit->label(self::APPLICATION_MAX_KILOBYTES);
     }
 
     /**
@@ -482,7 +465,7 @@ class ProfileImageService
      */
     private function hasMemoryFor(int $width, int $height, bool $needsRotation): bool
     {
-        $limit = $this->iniBytes((string) ini_get('memory_limit'));
+        $limit = IniSize::bytes(ini_get('memory_limit'));
 
         if ($limit === null) {
             return true;
@@ -515,36 +498,5 @@ class ProfileImageService
             'image/webp' => 'webp',
             default => null,
         };
-    }
-
-    private function iniSizeKilobytes(string|false $value): ?int
-    {
-        $bytes = $this->iniBytes((string) $value);
-
-        return $bytes === null ? null : max(1, (int) floor($bytes / 1024));
-    }
-
-    private function iniBytes(string $value): ?int
-    {
-        $value = strtoupper(trim($value));
-
-        if ($value === '' || $value === '0' || $value === '-1') {
-            return null;
-        }
-
-        $number = (float) $value;
-        $unit = substr($value, -1);
-        $bytes = match ($unit) {
-            'K' => $number * 1024,
-            'M' => $number * 1024 * 1024,
-            'G' => $number * 1024 * 1024 * 1024,
-            default => $number,
-        };
-
-        if ($bytes <= 0) {
-            return null;
-        }
-
-        return (int) floor($bytes);
     }
 }

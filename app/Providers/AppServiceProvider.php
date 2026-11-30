@@ -47,6 +47,18 @@ class AppServiceProvider extends ServiceProvider
                 Limit::perDay(25)->by('contact-day:'.$request->ip()),
             ];
         });
+
+        // Sign-in attempts are limited per source IP and per submitted
+        // address. A hashed key avoids placing a raw e-mail address in the
+        // cache while still slowing password spraying against one account.
+        RateLimiter::for('login', function (Request $request) {
+            $email = strtolower((string) $request->input('email'));
+
+            return [
+                Limit::perMinute(10)->by('login-ip:'.$request->ip()),
+                Limit::perMinute(5)->by('login-email:'.hash('sha256', $email)),
+            ];
+        });
     }
 
     /**
