@@ -40,17 +40,9 @@ jobs:
           cp .env.example .env
           php artisan key:generate --ansi
 
-      - name: Run the test suite
-        run: |
-          set -o pipefail
-          php artisan test --compact 2>&1 | tee test-results.txt
-
-      - name: Report failing tests
-        if: failure()
-        run: |
-          summary="$(tail -n 40 test-results.txt | tr '\n' ' ')"
-          echo "::error title=Test suite failed::${summary:0:60000}"
-
+      # The Blade layouts use @vite, so the manifest must exist before any
+      # request test renders a page. Build first; the deploy job reuses this
+      # exact artifact.
       - name: Set up Node 24
         uses: actions/setup-node@v4
         with:
@@ -62,6 +54,17 @@ jobs:
 
       - name: Build production assets
         run: npm run build
+
+      - name: Run the test suite
+        run: |
+          set -o pipefail
+          php artisan test --compact 2>&1 | tee test-results.txt
+
+      - name: Report failing tests
+        if: failure()
+        run: |
+          summary="$(tail -n 40 test-results.txt | tr '\n' ' ')"
+          echo "::error title=Test suite failed::${summary:0:60000}"
 
       - name: Keep the built assets for the deploy job
         uses: actions/upload-artifact@v4
