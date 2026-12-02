@@ -92,19 +92,24 @@ Actions and copied up as an archive.
 
 A manual release uses **Actions → Deploy to production → Run workflow** with
 the `actual-portfolio` branch selected. Any other branch only runs the tests.
+GitHub only lists a manual workflow when that workflow file also exists on the
+default branch (`main`); until then, recovery is done over SSH.
 
 ### What `release.sh` does, in order
 
 1. Refuses to run without `DEPLOY_PATH`, a valid SHA, a build archive and a git
    checkout.
-2. Creates `storage/deploy-backups/<UTC timestamp>-<sha>/` containing:
-   - `database.sqlite` (via `sqlite3 .backup`, WAL-safe)
-   - `storage-app-public.tar.gz` (every uploaded file)
-   - `public-build.tar.gz` (the previous compiled assets)
+2. Creates `storage/deploy-backups/<UTC timestamp>-<sha>/` (mode `700`) containing:
+   - `database.sqlite` (via `sqlite3 .backup`, WAL-safe, then verified with
+     `PRAGMA integrity_check`; a missing or corrupt database aborts the release)
+   - `storage-app-public.tar.gz` (every uploaded file, archive verified)
+   - `public-build.tar.gz` (the previous compiled assets, archive verified)
    - `.env`, `working-tree.patch`, `untracked-files.txt`, `backup.env`
 3. Enables maintenance mode (`artisan down`).
-4. Fetches `origin/actual-portfolio` and force-checks out the exact commit.
-5. `composer install --no-dev --optimize-autoloader`.
+4. Fetches `origin/actual-portfolio`, requires the commit to be an ancestor of
+   that branch, then force-checks out the exact commit.
+5. `composer install --no-dev --optimize-autoloader`, run with
+   `--working-dir="$DEPLOY_PATH"` so the SSH working directory is irrelevant.
 6. `php artisan migrate --force` — pending migrations only. No `fresh`,
    `refresh`, `reset` or `db:wipe` anywhere in the pipeline.
 7. Extracts the verified build archive over `public/build` (only after
@@ -115,10 +120,13 @@ the `actual-portfolio` branch selected. Any other branch only runs the tests.
 9. Clears caches, caches config/views, writes `storage/app/release.json`
    (read by `/health`), runs `route:list --path=health` as a boot check, then
    `artisan up`.
-10. Prints `BACKUP_DIR=` and `PREVIOUS_SHA=` so the workflow can roll back.
+10. Prints `BACKUP_DIR=`, `PREVIOUS_SHA=` and `PREVIOUS_HAS_HEALTH=` so the
+    workflow can verify a rollback landed on the previous commit.
 
-On any error the trap restores the previous `public/build`, leaves maintenance
-mode and prints the backup path.
+On any error after the checkout the trap restores the previous commit, its
+Composer dependencies, the release marker and the previous `public/build`, then
+leaves maintenance mode. The workflow still runs `rollback.sh` as a second line
+of defence.
 
 ### Keeping the backups bounded
 
@@ -136,9 +144,16 @@ Manual: **Actions → Roll back production → Run workflow**, paste the
 `storage/deploy-backups/...` path printed in the failed run's log.
 
 The rollback restores the previous commit, its Composer dependencies and its
-built assets. It does **not** restore the database by default, because content
-saved in the dashboard after the deploy is real work. Tick `with_database` only
-if the release corrupted data.
+built assets, and confirms the checkout landed on that commit before going
+live. It does **not** restore the database by default, because content saved in
+the dashboard after the deploy is real work. Tick `with_database` only if the
+release corrupted data (the backup is integrity-checked first).
+
+Uploaded media is never rolled back: `storage/app/public` is add-only and a
+rollback must not delete files uploaded after the release.
+
+If the rollback itself fails, maintenance mode stays on so the broken release
+is not served. Fix the cause, then run `php artisan up` on the server.
 
 Or run it by hand:
 
@@ -173,7 +188,13 @@ columns. Those need a release.
 - Migrations must be additive. The release script contains no destructive
   command and `DeploymentSafetyTest` fails if one is introduced.
 - `https://portfoliosub.online/health` returns the live commit; the workflow
-  requires it to equal the pushed SHA.
+  requires it to equal the pushed SHA, and a rollback to report the previous
+  commit.
+- Both workflows pin the production ED25519 host key
+  (`SHA256:BHyqgRwQvf5VM2KnVhhvRJDL1u++vrBjLUHdAU59Rig`, overridable with the
+  `SSH_HOST_KEY_FINGERPRINT` repository variable) and use
+  `StrictHostKeyChecking=yes`; a changed host key fails the job instead of
+  being trusted.
 
 ---
 

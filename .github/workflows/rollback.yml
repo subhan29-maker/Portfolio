@@ -48,28 +48,61 @@ jobs:
       - name: Check out the repository
         uses: actions/checkout@v4
 
-      - name: Install the SSH key
+      - name: Install the SSH key and pin the host key
+        env:
+          SSH_HOST_KEY_FINGERPRINT: ${{ vars.SSH_HOST_KEY_FINGERPRINT || 'SHA256:BHyqgRwQvf5VM2KnVhhvRJDL1u++vrBjLUHdAU59Rig' }}
         run: |
+          set -euo pipefail
           mkdir -p ~/.ssh
           printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
-          ssh-keyscan -p "$SSH_PORT" "$SSH_HOST" >> ~/.ssh/known_hosts
+          printf '%s\n' "$SSH_HOST_KEY_FINGERPRINT" > expected-fingerprint.txt
+
+          scan="$(ssh-keyscan -t ed25519 -p "$SSH_PORT" "$SSH_HOST" 2>/dev/null || true)"
+          if [ -z "$scan" ]; then
+            echo "::error::Could not read the ED25519 host key from $SSH_HOST:$SSH_PORT"
+            exit 1
+          fi
+
+          actual="$(printf '%s\n' "$scan" | ssh-keygen -lf - -E sha256 | awk '{print $2}')"
+          expected="$(cat expected-fingerprint.txt)"
+          if [ "$actual" != "$expected" ]; then
+            echo "::error::SSH host key mismatch: expected $expected, got $actual"
+            exit 1
+          fi
+          printf '%s\n' "$scan" > ~/.ssh/known_hosts
+          echo "Pinned $actual"
 
       - name: Upload the rollback script
         run: |
-          ssh -i ~/.ssh/deploy_key -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" "mkdir -p deploy-incoming"
-          scp -i ~/.ssh/deploy_key -P "$SSH_PORT" scripts/deploy/rollback.sh "$SSH_USER@$SSH_HOST:deploy-incoming/"
+          ssh -i ~/.ssh/deploy_key -p "$SSH_PORT" \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/known_hosts" -o BatchMode=yes -o ConnectTimeout=20 \
+            "$SSH_USER@$SSH_HOST" "mkdir -p deploy-incoming"
+          scp -i ~/.ssh/deploy_key -P "$SSH_PORT" \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/known_hosts" -o BatchMode=yes -o ConnectTimeout=20 \
+            scripts/deploy/rollback.sh "$SSH_USER@$SSH_HOST:deploy-incoming/"
 
       - name: Run the rollback
         run: |
           set -o pipefail
           args=""
           if [ "$WITH_DATABASE" = "true" ]; then args="--with-database"; fi
-          ssh -i ~/.ssh/deploy_key -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" \
+          ssh -i ~/.ssh/deploy_key -p "$SSH_PORT" \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/known_hosts" -o BatchMode=yes -o ConnectTimeout=20 \
+            "$SSH_USER@$SSH_HOST" \
             "DEPLOY_PATH='$DEPLOY_PATH' DEPLOY_BRANCH='$DEPLOY_BRANCH' PHP_BIN='$REMOTE_PHP' COMPOSER_BIN='$REMOTE_COMPOSER' bash deploy-incoming/rollback.sh '$BACKUP_DIR' $args" \
             2>&1 | tee rollback.log
 
       - name: Confirm the site answers again
         run: |
-          curl -fsS --max-time 20 "$SITE_URL/health"
-          curl -fsS -o /dev/null -w 'home=%{http_code}\n' --max-time 20 "$SITE_URL/"
+          set -euo pipefail
+          body="$(curl -fsS --max-time 20 "$SITE_URL/health" || true)"
+          if [ -n "$body" ]; then
+            printf '%s' "$body" | jq -e '.status == "ok"' >/dev/null
+            echo "Live commit: $(printf '%s' "$body" | jq -r .commit)"
+          else
+            code="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 "$SITE_URL/" || true)"
+            [ "$code" = "200" ] || { echo "::error::The site did not come back after the rollback (home=$code)"; exit 1; }
+            echo "The restored commit has no /health endpoint; the homepage answers 200."
+          fi
+          grep -q '^\[rollback\] rolled back to ' rollback.log

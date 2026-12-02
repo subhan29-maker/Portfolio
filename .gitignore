@@ -33,3 +33,6 @@ Thumbs.db
 
 # Release marker written on the production server
 /storage/app/release.json
+
+# Release backups written on the production server
+/storage/deploy-backups/

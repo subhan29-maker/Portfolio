@@ -9,6 +9,9 @@
 # the dashboard after the deploy is real work and must not be thrown away.
 # Pass --with-database only if the release corrupted data.
 #
+# Uploaded media is never rolled back: storage/app/public is add-only and a
+# rollback must not delete files uploaded after the release.
+#
 set -Eeuo pipefail
 
 log() { printf '[rollback] %s\n' "$*"; }
@@ -44,6 +47,7 @@ source "$BACKUP_DIR/backup.env"
 
 [[ -n "${PREVIOUS_SHA:-}" && "$PREVIOUS_SHA" != "none" ]] \
     || fail "backup has no previous commit to restore"
+[[ "$PREVIOUS_SHA" =~ ^[0-9a-f]{7,40}$ ]] || fail "backup has an invalid previous commit: $PREVIOUS_SHA"
 
 [[ -x "$PHP_BIN" ]] || fail "PHP binary not found: $PHP_BIN"
 
@@ -52,9 +56,10 @@ on_exit() {
     local code=$?
     if (( code != 0 )); then
         printf '\n[rollback] FAILED (exit %s)\n' "$code" >&2
-    fi
-    if [[ "$maintenance_on" == "1" ]]; then
-        "$PHP_BIN" "$DEPLOY_PATH/artisan" up >/dev/null 2>&1 || true
+        if [[ "$maintenance_on" == "1" ]]; then
+            warn "the rollback did not finish; maintenance mode stays ON so the broken release is not served"
+            warn "fix the problem, then run: $PHP_BIN $DEPLOY_PATH/artisan up"
+        fi
     fi
     exit "$code"
 }
@@ -62,12 +67,29 @@ trap on_exit EXIT
 
 composer_cmd() {
     if "$PHP_BIN" "$COMPOSER_BIN" --version >/dev/null 2>&1; then
-        COMPOSER_ALLOW_SUPERUSER=1 "$PHP_BIN" "$COMPOSER_BIN" "$@"
+        COMPOSER_ALLOW_SUPERUSER=1 "$PHP_BIN" "$COMPOSER_BIN" --working-dir="$DEPLOY_PATH" "$@"
     elif "$COMPOSER_BIN" --version >/dev/null 2>&1; then
-        COMPOSER_ALLOW_SUPERUSER=1 "$COMPOSER_BIN" "$@"
+        COMPOSER_ALLOW_SUPERUSER=1 "$COMPOSER_BIN" --working-dir="$DEPLOY_PATH" "$@"
     else
         fail "Composer is not runnable: $COMPOSER_BIN"
     fi
+}
+
+# Verify a SQLite file before it replaces the live database.
+verify_sqlite() {
+    "$PHP_BIN" -r '
+        try {
+            $pdo = new PDO("sqlite:".$argv[1]);
+            $result = $pdo->query("PRAGMA integrity_check")->fetchColumn();
+        } catch (Throwable $e) {
+            fwrite(STDERR, $e->getMessage()."\n");
+            exit(1);
+        }
+        if ($result !== "ok") {
+            fwrite(STDERR, "integrity_check: ".var_export($result, true)."\n");
+            exit(1);
+        }
+    ' "$1"
 }
 
 log "restoring $BRANCH @ $PREVIOUS_SHA"
@@ -77,11 +99,17 @@ git -C "$DEPLOY_PATH" cat-file -e "${PREVIOUS_SHA}^{commit}" \
     || fail "previous commit $PREVIOUS_SHA is not present in the checkout; fetch it manually"
 git -C "$DEPLOY_PATH" checkout -f -B "$BRANCH" "$PREVIOUS_SHA"
 git -C "$DEPLOY_PATH" reset --hard "$PREVIOUS_SHA" >/dev/null
+[[ "$(git -C "$DEPLOY_PATH" rev-parse HEAD)" == "$PREVIOUS_SHA" ]] \
+    || fail "checkout did not land on $PREVIOUS_SHA"
 
 if [[ -f "$BACKUP_DIR/public-build.tar.gz" ]]; then
     log "restoring public/build"
+    tar -tzf "$BACKUP_DIR/public-build.tar.gz" >/dev/null \
+        || fail "the saved public/build archive is unreadable"
     rm -rf "$DEPLOY_PATH/public/build"
     tar -xzf "$BACKUP_DIR/public-build.tar.gz" -C "$DEPLOY_PATH/public"
+    [[ -f "$DEPLOY_PATH/public/build/manifest.json" ]] \
+        || fail "the restored public/build has no manifest.json"
 else
     warn "backup has no public/build archive; run the Vite build on the server if needed"
 fi
@@ -89,6 +117,8 @@ fi
 if [[ "$WITH_DATABASE" == "1" ]]; then
     if [[ -f "$BACKUP_DIR/database.sqlite" && "${DB_PATH:-none}" != "none" ]]; then
         log "restoring the SQLite database from backup (explicitly requested)"
+        verify_sqlite "$BACKUP_DIR/database.sqlite" \
+            || fail "the backed-up database failed PRAGMA integrity_check; leaving the live database untouched"
         cp -p "$BACKUP_DIR/database.sqlite" "$DB_PATH"
         rm -f "$DB_PATH-wal" "$DB_PATH-shm"
         [[ -f "$BACKUP_DIR/database.sqlite-wal" ]] && cp -p "$BACKUP_DIR/database.sqlite-wal" "$DB_PATH-wal"

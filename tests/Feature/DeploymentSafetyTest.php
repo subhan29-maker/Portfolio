@@ -194,6 +194,8 @@ class DeploymentSafetyTest extends TestCase
         $this->assertMatchesRegularExpression('#^/public/storage$#m', $ignore);
         $this->assertMatchesRegularExpression('#^/vendor$#m', $ignore);
         $this->assertMatchesRegularExpression('#^/node_modules$#m', $ignore);
+        $this->assertMatchesRegularExpression('#^/storage/app/release\.json$#m', $ignore);
+        $this->assertMatchesRegularExpression('#^/storage/deploy-backups/$#m', $ignore);
     }
 
     public function test_the_admin_dashboard_cannot_execute_shell_commands(): void
@@ -228,5 +230,101 @@ class DeploymentSafetyTest extends TestCase
 
             $this->assertSame(0, $code, "{$script} has a syntax error: ".implode("\n", $output));
         }
+    }
+
+    public function test_both_scripts_run_composer_inside_the_deployment_directory(): void
+    {
+        foreach (['scripts/deploy/release.sh', 'scripts/deploy/rollback.sh'] as $script) {
+            $contents = $this->readFile($script);
+
+            $this->assertStringContainsString(
+                '--working-dir="$DEPLOY_PATH"',
+                $contents,
+                "{$script} must run Composer with --working-dir so it does not depend on the SSH working directory."
+            );
+        }
+    }
+
+    public function test_the_release_script_restores_the_previous_commit_when_it_fails(): void
+    {
+        $script = $this->readFile('scripts/deploy/release.sh');
+
+        $this->assertStringContainsString('restore_previous', $script);
+        $this->assertStringContainsString('checkout_changed', $script);
+        $this->assertStringContainsString(
+            'PREVIOUS_HAS_HEALTH',
+            $script,
+            'The workflow needs to know whether the previous commit has the /health endpoint.'
+        );
+        $this->assertMatchesRegularExpression(
+            '/if \[\[ "\$checkout_changed" == "1" \]\]; then\s+restore_previous/',
+            $script,
+            'A failed release must restore the previous commit, not only the assets.'
+        );
+    }
+
+    public function test_the_release_script_verifies_the_backup_and_the_commit_ancestry_before_using_them(): void
+    {
+        $script = $this->readFile('scripts/deploy/release.sh');
+
+        $this->assertStringContainsString('PRAGMA integrity_check', $script);
+        $this->assertStringContainsString('verify_sqlite', $script);
+        $this->assertStringContainsString('tar -tzf', $script);
+        $this->assertStringContainsString('refusing to release without a verified backup', $script);
+        $this->assertStringContainsString('merge-base --is-ancestor', $script);
+        $this->assertStringContainsString('chmod -R go-rwx "$BACKUP_DIR"', $script);
+        $this->assertStringNotContainsString('-L "$HOME/public_html"', $script);
+        $this->assertStringContainsString('domains/$SITE_DOMAIN/public_html', $script);
+    }
+
+    public function test_the_rollback_leaves_maintenance_mode_on_when_it_cannot_finish(): void
+    {
+        $script = $this->readFile('scripts/deploy/rollback.sh');
+
+        $this->assertStringContainsString('maintenance mode stays ON', $script);
+        $this->assertStringContainsString('PRAGMA integrity_check', $script);
+        $this->assertMatchesRegularExpression(
+            '/\[\[ "\$\(git -C "\$DEPLOY_PATH" rev-parse HEAD\)" == "\$PREVIOUS_SHA" \]\]/',
+            $script,
+            'The rollback must confirm the checkout actually landed on the previous commit.'
+        );
+    }
+
+    public function test_the_workflows_pin_the_ssh_host_key_and_fail_closed(): void
+    {
+        foreach (['.github/workflows/deploy.yml', '.github/workflows/rollback.yml'] as $workflow) {
+            $contents = $this->readFile($workflow);
+
+            $this->assertStringContainsString('SSH_HOST_KEY_FINGERPRINT', $contents);
+            $this->assertStringContainsString(
+                'SHA256:BHyqgRwQvf5VM2KnVhhvRJDL1u++vrBjLUHdAU59Rig',
+                $contents,
+                "{$workflow} must pin the production ED25519 host key."
+            );
+            $this->assertStringContainsString('ssh-keyscan -t ed25519', $contents);
+            $this->assertStringContainsString('ssh-keygen -lf - -E sha256', $contents);
+            $this->assertStringContainsString('StrictHostKeyChecking=yes', $contents);
+            $this->assertStringContainsString('BatchMode=yes', $contents);
+            $this->assertStringContainsString('ConnectTimeout=20', $contents);
+            $this->assertStringNotContainsString(
+                'ssh-keyscan -p "$SSH_PORT" "$SSH_HOST" >> ~/.ssh/known_hosts',
+                $contents,
+                "{$workflow} must verify the scanned host key instead of trusting it on first use."
+            );
+        }
+    }
+
+    public function test_the_workflow_verifies_the_rollback_landed_on_the_previous_commit(): void
+    {
+        $workflow = $this->readFile('.github/workflows/deploy.yml');
+
+        $this->assertStringContainsString('previous-sha.txt', $workflow);
+        $this->assertStringContainsString('previous-has-health.txt', $workflow);
+        $this->assertStringContainsString('.commit == $sha', $workflow);
+        $this->assertStringContainsString(
+            'rolled back to $previous',
+            $workflow,
+            'The rollback check must name the previous commit instead of accepting any healthy response.'
+        );
     }
 }
