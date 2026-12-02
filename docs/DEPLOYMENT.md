@@ -90,6 +90,10 @@ Actions and copied up as an archive.
    the new commit, and checks that `/`, `/login` and `/admin` answer. If any
    check fails it runs `rollback.sh` automatically.
 
+The commit that goes live is always the exact pushed SHA. `/health` must report
+that same SHA before the release counts as successful, so a stale checkout or a
+missing release marker fails the deploy instead of passing silently.
+
 A manual release uses **Actions → Deploy to production → Run workflow** with
 the `actual-portfolio` branch selected. Any other branch only runs the tests.
 GitHub only lists a manual workflow when that workflow file also exists on the
