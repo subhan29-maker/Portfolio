@@ -895,6 +895,10 @@ class ProjectManagementTest extends TestCase
 
     public function test_public_project_media_uses_the_request_host(): void
     {
+        // Do not inherit APP_URL from .env or CI: it must differ from the
+        // request origin for this assertion to mean anything.
+        config(['app.url' => 'https://configured.example']);
+
         Storage::fake('public');
 
         Storage::disk('public')->put('projects/covers/host.png', 'cover');

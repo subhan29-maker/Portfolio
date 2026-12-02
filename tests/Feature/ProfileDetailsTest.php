@@ -128,6 +128,10 @@ class ProfileDetailsTest extends TestCase
 
     public function test_structured_data_uses_the_request_host_and_every_saved_social_link(): void
     {
+        // Keep this independent of the developer's .env: the configured URL
+        // must never leak into a response requested from another origin.
+        config(['app.url' => 'https://configured.example']);
+
         $this->saveDetails([
             'github' => 'https://github.com/aurangzeb',
             'x' => 'https://x.com/aurangzeb',
