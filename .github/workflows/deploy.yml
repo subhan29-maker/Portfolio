@@ -32,13 +32,13 @@ jobs:
           extensions: mbstring, dom, fileinfo, sqlite3, pdo_sqlite, gd, curl, openssl, tokenizer, xml, ctype, json
           coverage: none
 
+      - name: Install Composer dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
       - name: Prepare the test environment
         run: |
           cp .env.example .env
           php artisan key:generate --ansi
-
-      - name: Install Composer dependencies
-        run: composer install --no-interaction --prefer-dist --no-progress
 
       - name: Run the test suite
         run: php artisan test --compact
