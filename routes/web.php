@@ -7,13 +7,16 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\ExperienceController;
 use App\Http\Controllers\Admin\FooterController;
 use App\Http\Controllers\Admin\HomeController;
+use App\Http\Controllers\Admin\MediaController;
 use App\Http\Controllers\Admin\NavigationItemController;
 use App\Http\Controllers\Admin\ProfileController;
 use App\Http\Controllers\Admin\ProjectController as AdminProjectController;
 use App\Http\Controllers\Admin\SkillCategoryController;
 use App\Http\Controllers\Admin\SkillController;
+use App\Http\Controllers\Admin\TechnologyController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\ContactController;
+use App\Http\Controllers\HealthController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\ProjectController;
 use Illuminate\Support\Facades\Route;
@@ -32,6 +35,10 @@ Route::get('/', [PageController::class, 'home'])->name('home');
 Route::get('/about', [PageController::class, 'about'])->name('about');
 Route::get('/skills', [PageController::class, 'skills'])->name('skills');
 Route::get('/sitemap.xml', [PageController::class, 'sitemap'])->name('sitemap');
+
+// Deployment probe used by scripts/deploy/release.sh. Public, but it only
+// reports the release marker and database reachability — never secrets.
+Route::get('/health', HealthController::class)->name('health');
 
 Route::resource('projects', ProjectController::class)->only(['index', 'show']);
 
@@ -134,6 +141,24 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
         ->whereIn('direction', ['up', 'down'])
         ->name('experience.move');
     Route::delete('experience/{experience}', [ExperienceController::class, 'destroy'])->name('experience.destroy');
+
+    // Floating skills and technology objects
+    Route::get('technologies', [TechnologyController::class, 'index'])->name('technologies.index');
+    Route::get('technologies/create', [TechnologyController::class, 'create'])->name('technologies.create');
+    Route::post('technologies', [TechnologyController::class, 'store'])->name('technologies.store');
+    Route::get('technologies/{technology}/edit', [TechnologyController::class, 'edit'])->name('technologies.edit');
+    Route::put('technologies/{technology}', [TechnologyController::class, 'update'])->name('technologies.update');
+    Route::patch('technologies/{technology}/toggle', [TechnologyController::class, 'toggle'])->name('technologies.toggle');
+    Route::patch('technologies/{technology}/move/{direction}', [TechnologyController::class, 'move'])
+        ->whereIn('direction', ['up', 'down'])
+        ->name('technologies.move');
+    Route::delete('technologies/{technology}', [TechnologyController::class, 'destroy'])->name('technologies.destroy');
+
+    // Media library
+    Route::get('media', [MediaController::class, 'index'])->name('media.index');
+    Route::post('media', [MediaController::class, 'store'])->name('media.store');
+    Route::put('media/{media}', [MediaController::class, 'update'])->name('media.update');
+    Route::delete('media/{media}', [MediaController::class, 'destroy'])->name('media.destroy');
 
     // Public navigation
     Route::get('navigation', [NavigationItemController::class, 'index'])->name('navigation.index');

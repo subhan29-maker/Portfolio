@@ -9,7 +9,7 @@ Single **Laravel 13 / PHP 8.4** application that serves the public portfolio *an
   - Dev: `npm.cmd run dev`.
 - Tests: `php artisan test --compact`. One file: `php artisan test --compact tests/Feature/ProjectManagementTest.php`, narrow with `--filter=name`.
 - Format PHP after edits: `vendor/bin/pint --dirty --format agent`.
-- Routes: `php artisan route:list --except-vendor` (33 today: 11 public/auth + 22 admin).
+- Routes: `php artisan route:list --except-vendor` (90 today: public/auth + admin + `/health`).
 - Serve: `php artisan serve` → `http://localhost:8000`. Keep `APP_URL` on the same host; media URLs are built from it, so don't mix `127.0.0.1` and `localhost`.
 - `.npmrc` sets `ignore-scripts=true`; don't rely on package postinstall steps.
 - Full first-time setup lives in `README.md` (migrate, `storage:link`, build, `portfolio:make-admin`).
@@ -20,7 +20,9 @@ Single **Laravel 13 / PHP 8.4** application that serves the public portfolio *an
 - Profile, contact details and socials live in the `settings` table through `App\Support\PortfolioSettings`. Once the dashboard has saved them, they override config keys **including empty strings** — editing `.env` or config alone will not change the site. Use `/admin/profile`.
 - The active profile photo is the `profile_image_path` setting (file under `storage/app/public/profile/`). `config('portfolio.profile.photo')` is only the fallback. Ignore the unreferenced copies in `public/profile/`.
 - Projects come from the `projects` table via `App\Portfolio\ProjectRepository` (published rows only, ordered). Edit them at `/admin/projects`; config projects are seed data for `ProjectsSeeder` and tests.
-- Skills and technologies are config-only; there is no admin editor for them.
+- Skill categories and skills have their own admin screens. Technologies/floating objects live in the `technologies` table (`/admin/technologies`): any number can be created, given a built-in icon or uploaded logo, ordered, hidden, placed in the hero by percentage position, sized and animated. Only enabled rows are public; when none is marked floating the hero keeps its original three decorative chips.
+- Uploaded files are catalogued in the `media` table and browsed at `/admin/media`. Providers must keep `public/storage` linked. In-use files cannot be deleted from the library; deleting project/profile media still goes through `ProjectMediaService`/`ProfileImageService`.
+- Regenerating the seeded technologies is done by `PortfolioContentSeeder` (idempotent, `firstOrCreate` by name); the `content_technologies_seeded` setting marks it as done.
 - The old standalone Portfolio CRM is gone, merged into this app. The public site makes **no HTTP calls** for content — do not reintroduce an API client.
 - Admin accounts are CLI-only: `php artisan portfolio:make-admin email "Name"` (no public registration).
 
@@ -39,12 +41,21 @@ Single **Laravel 13 / PHP 8.4** application that serves the public portfolio *an
 - `three` is in `package.json` but unused; `gsap`/ScrollTrigger power `parallax.js`. Verify before assuming a library is wired up.
 - Animate `transform`/`opacity` only, always honour `prefers-reduced-motion`, and give images `width`/`height` or `aspect-ratio`.
 
+## Deployment
+
+- **Content never deploys.** Admin saves write to the production SQLite DB and are live on the next request. Code and design ship only by pushing `actual-portfolio`.
+- `.github/workflows/deploy.yml` runs the suite + `npm run build`, uploads the built `public/build` to Hostinger over SSH, runs `scripts/deploy/release.sh`, then requires `https://portfoliosub.online/health` to report the pushed SHA. It rolls back automatically when the release or the health check fails.
+- `scripts/deploy/release.sh` backs up `database/database.sqlite`, `storage/app/public`, `.env` and `public/build` into `storage/deploy-backups/<timestamp>-<sha>/` before changing anything, runs only additive `migrate --force`, and never rewrites `.env`, uploads, `public_html` or the `public/storage` symlink. `scripts/deploy/rollback.sh` restores a backup; the DB is only restored with `--with-database`.
+- GitHub secrets: `HOSTINGER_HOST`, `HOSTINGER_PORT`, `HOSTINGER_USER`, `HOSTINGER_SSH_KEY`; optional variables `DEPLOY_PATH`, `REMOTE_PHP`, `REMOTE_COMPOSER`. Without them the deploy job skips with a warning instead of guessing.
+- `/health` is a public JSON probe (status, commit, branch, database) fed by `storage/app/release.json`; `DeploymentSafetyTest` fails the suite if a destructive DB command or a credential enters the pipeline.
+- Setup, secrets, manual rollback and troubleshooting: `docs/DEPLOYMENT.md`. The owner-facing guide is `PUBLISHING.md`.
+
 ## Tests and verification
 
 - In-memory SQLite with `RefreshDatabase`. Public-page tests seed `ProjectsSeeder`; admin tests use factories (`User::factory()->admin()`).
 - Copy is asserted literally (`Subhan`, `Full-Stack Developer`, `View projects`, project titles, `Demo placeholder`). Change copy and tests together.
 - Upload tests use `Storage::fake('public')`; they never touch real media files.
-- Current state verified: `php artisan test --compact` → **98 passed / 480 assertions**; `vite build` passes. Keep both green.
+- Current state verified: `php artisan test --compact` → **231 tests, 230 passed, 1 skipped, 1655 assertions**; `vite build` passes. Keep both green.
 - `test-output.txt` is a stale failing run from an earlier design — ignore it. No test covers `/sitemap.xml`.
 
 ## Product/design guardrails

@@ -9,6 +9,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\ProjectBulkRequest;
 use App\Http\Requests\ProjectRequest;
 use App\Models\Project;
+use App\Services\MediaLibraryService;
 use App\Services\ProjectMediaService;
 use App\Support\UploadLimit;
 use Illuminate\Http\RedirectResponse;
@@ -24,6 +25,7 @@ class ProjectController extends Controller
 
     public function __construct(
         private ProjectMediaService $media,
+        private MediaLibraryService $library,
         private UploadLimit $uploadLimit,
     ) {}
 
@@ -75,15 +77,18 @@ class ProjectController extends Controller
 
         try {
             if ($request->hasFile('cover_image')) {
-                $data['cover_image'] = $this->media->storeCover($request->file('cover_image'));
+                $file = $request->file('cover_image');
+                $data['cover_image'] = $this->media->storeCover($file);
                 $stagedPaths[] = $data['cover_image'];
+                $this->catalogue($file, $data['cover_image'], $request);
             }
 
             if ($request->hasFile('gallery')) {
                 $files = collect($request->file('gallery'))
-                    ->map(function (UploadedFile $file) use (&$stagedPaths): string {
+                    ->map(function (UploadedFile $file) use (&$stagedPaths, $request): string {
                         $path = $this->media->storeGalleryImage($file);
                         $stagedPaths[] = $path;
+                        $this->catalogue($file, $path, $request);
 
                         return $path;
                     })
@@ -134,8 +139,10 @@ class ProjectController extends Controller
             // Stage new uploads first so a failed store never leaves the
             // database pointing at a file that was already removed.
             if ($request->hasFile('cover_image')) {
-                $data['cover_image'] = $this->media->storeCover($request->file('cover_image'));
+                $file = $request->file('cover_image');
+                $data['cover_image'] = $this->media->storeCover($file);
                 $stagedPaths[] = $data['cover_image'];
+                $this->catalogue($file, $data['cover_image'], $request);
             } elseif ($request->boolean('remove_cover') && $project->cover_image) {
                 $data['cover_image'] = null;
             }
@@ -180,6 +187,7 @@ class ProjectController extends Controller
                 if ($file instanceof UploadedFile) {
                     $path = $this->media->storeGalleryImage($file);
                     $stagedPaths[] = $path;
+                    $this->catalogue($file, $path, $request);
                     $keptPaths[] = $path;
                     $submittedAlts[] = '';
                 }
@@ -440,6 +448,25 @@ class ProjectController extends Controller
     }
 
     /**
+     * Register an upload that already landed on the disk in the media library.
+     *
+     * Project covers and gallery shots are stored by ProjectMediaService, but
+     * they still belong in /admin/media: the library is the one place to
+     * browse every asset. Failure here must not undo a successful store, so
+     * the caller treats it as part of the staged upload.
+     */
+    private function catalogue(UploadedFile $file, string $path, Request $request): void
+    {
+        $this->library->recordPath(
+            $path,
+            $file->getClientOriginalName(),
+            $request->user()?->id,
+            $file->getMimeType(),
+            $file->getSize(),
+        );
+    }
+
+    /**
      * Delete managed files without ever turning a successful database write
      * into a failed request. A path still referenced by the project is kept.
      *
@@ -458,6 +485,7 @@ class ProjectController extends Controller
 
             try {
                 $this->media->delete($path);
+                $this->library->forgetPath($path);
             } catch (Throwable $exception) {
                 report($exception);
             }

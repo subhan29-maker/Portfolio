@@ -44,6 +44,9 @@ class AdminSmokeTest extends TestCase
             '/admin/experience/create',
             '/admin/navigation',
             '/admin/navigation/create',
+            '/admin/technologies',
+            '/admin/technologies/create',
+            '/admin/media',
         ];
 
         foreach ($urls as $url) {

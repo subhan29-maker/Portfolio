@@ -1,0 +1,210 @@
+name: Deploy to production
+
+# Code releases only. Dashboard content changes never reach this workflow:
+# they are saved to the production database by the admin screens and are live
+# immediately. See docs/DEPLOYMENT.md.
+
+on:
+  push:
+    branches: [actual-portfolio]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Tests and production build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Set up PHP 8.4
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, dom, fileinfo, sqlite3, pdo_sqlite, gd, curl, openssl, tokenizer, xml, ctype, json
+          coverage: none
+
+      - name: Prepare the test environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate --ansi
+
+      - name: Install Composer dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Run the test suite
+        run: php artisan test --compact
+
+      - name: Set up Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Install front-end dependencies
+        run: npm ci
+
+      - name: Build production assets
+        run: npm run build
+
+      - name: Keep the built assets for the deploy job
+        uses: actions/upload-artifact@v4
+        with:
+          name: public-build
+          path: public/build
+          retention-days: 3
+          if-no-files-found: error
+
+  deploy:
+    name: Release to Hostinger
+    needs: verify
+    if: github.ref == 'refs/heads/actual-portfolio'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: production
+      url: https://portfoliosub.online
+    env:
+      SITE_URL: https://portfoliosub.online
+      DEPLOY_BRANCH: actual-portfolio
+      DEPLOY_PATH: ${{ vars.DEPLOY_PATH || '/home/u275345403/portfolio-deploy' }}
+      REMOTE_PHP: ${{ vars.REMOTE_PHP || '/opt/alt/php84/usr/bin/php' }}
+      REMOTE_COMPOSER: ${{ vars.REMOTE_COMPOSER || '/usr/local/bin/composer' }}
+      SSH_HOST: ${{ secrets.HOSTINGER_HOST }}
+      SSH_PORT: ${{ secrets.HOSTINGER_PORT }}
+      SSH_USER: ${{ secrets.HOSTINGER_USER }}
+      SSH_KEY: ${{ secrets.HOSTINGER_SSH_KEY }}
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Download the built assets
+        uses: actions/download-artifact@v4
+        with:
+          name: public-build
+          path: build
+
+      - name: Check the deployment secrets
+        id: config
+        run: |
+          if [ -z "$SSH_KEY" ] || [ -z "$SSH_HOST" ] || [ -z "$SSH_USER" ] || [ -z "$SSH_PORT" ]; then
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Deployment secrets are missing (HOSTINGER_HOST, HOSTINGER_PORT, HOSTINGER_USER, HOSTINGER_SSH_KEY). Tests and the build passed, but nothing was deployed."
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Package the build
+        id: package
+        if: steps.config.outputs.enabled == 'true'
+        run: |
+          test -f build/manifest.json
+          tar -czf "release-build-${GITHUB_SHA}.tar.gz" -C build .
+          echo "archive=release-build-${GITHUB_SHA}.tar.gz" >> "$GITHUB_OUTPUT"
+
+      - name: Install the SSH key
+        if: steps.config.outputs.enabled == 'true'
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -p "$SSH_PORT" "$SSH_HOST" >> ~/.ssh/known_hosts
+
+      - name: Upload the release to the server
+        if: steps.config.outputs.enabled == 'true'
+        run: |
+          ssh -i ~/.ssh/deploy_key -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" \
+            "mkdir -p deploy-incoming && rm -f deploy-incoming/*.tar.gz deploy-incoming/release.sh deploy-incoming/rollback.sh"
+          scp -i ~/.ssh/deploy_key -P "$SSH_PORT" \
+            "${{ steps.package.outputs.archive }}" \
+            scripts/deploy/release.sh \
+            scripts/deploy/rollback.sh \
+            "$SSH_USER@$SSH_HOST:deploy-incoming/"
+
+      - name: Run the release script
+        id: release
+        if: steps.config.outputs.enabled == 'true'
+        run: |
+          set -o pipefail
+          ssh -i ~/.ssh/deploy_key -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" \
+            "DEPLOY_PATH='$DEPLOY_PATH' DEPLOY_BRANCH='$DEPLOY_BRANCH' PHP_BIN='$REMOTE_PHP' COMPOSER_BIN='$REMOTE_COMPOSER' bash deploy-incoming/release.sh '${GITHUB_SHA}' 'deploy-incoming/${{ steps.package.outputs.archive }}'" \
+            2>&1 | tee release.log
+
+      - name: Remember the backup directory
+        if: always() && steps.config.outputs.enabled == 'true'
+        run: |
+          if [ -f release.log ]; then
+            sed -n 's/^BACKUP_DIR=//p' release.log | tail -n 1 > backup-dir.txt || true
+          fi
+          if [ -s backup-dir.txt ]; then
+            echo "Backup: $(cat backup-dir.txt)"
+          else
+            echo "::warning::No backup directory was reported; automatic rollback cannot run."
+          fi
+
+      - name: Verify the live site
+        if: success() && steps.config.outputs.enabled == 'true'
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 30); do
+            body="$(curl -fsS --max-time 15 "$SITE_URL/health" || true)"
+
+            if [ -n "$body" ] && printf '%s' "$body" | jq -e --arg sha "$GITHUB_SHA" \
+              '.status == "ok" and .commit == $sha and .database == true' >/dev/null; then
+              echo "Health check passed: $(printf '%s' "$body" | jq -c .)"
+              break
+            fi
+
+            if [ "$attempt" -eq 30 ]; then
+              echo "::error::The live site never reported commit $GITHUB_SHA"
+              printf '%s\n' "$body"
+              exit 1
+            fi
+
+            sleep 5
+          done
+
+          home="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 "$SITE_URL/")"
+          login="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 "$SITE_URL/login")"
+          admin="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 "$SITE_URL/admin")"
+          echo "home=$home login=$login admin=$admin"
+          [ "$home" = "200" ] || { echo "::error::Homepage returned $home"; exit 1; }
+          [ "$login" = "200" ] || { echo "::error::Login page returned $login"; exit 1; }
+          { [ "$admin" = "302" ] || [ "$admin" = "200" ]; } || { echo "::error::/admin returned $admin"; exit 1; }
+
+      - name: Roll back when the release or the health check failed
+        if: failure() && steps.config.outputs.enabled == 'true'
+        run: |
+          set -euo pipefail
+          if [ ! -s backup-dir.txt ]; then
+            echo "::error::No backup directory was recorded, so no automatic rollback was attempted. Inspect the server manually."
+            exit 0
+          fi
+
+          backup="$(cat backup-dir.txt)"
+          echo "Rolling back using $backup"
+
+          ssh -i ~/.ssh/deploy_key -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" \
+            "DEPLOY_PATH='$DEPLOY_PATH' DEPLOY_BRANCH='$DEPLOY_BRANCH' PHP_BIN='$REMOTE_PHP' COMPOSER_BIN='$REMOTE_COMPOSER' bash deploy-incoming/rollback.sh '$backup'" \
+            2>&1 | tee rollback.log
+
+          for attempt in $(seq 1 12); do
+            body="$(curl -fsS --max-time 15 "$SITE_URL/health" || true)"
+            if [ -n "$body" ] && printf '%s' "$body" | jq -e '.status == "ok"' >/dev/null; then
+              echo "::warning::Deployment failed and was rolled back. Live commit: $(printf '%s' "$body" | jq -r .commit)"
+              exit 0
+            fi
+            if [ "$attempt" -eq 12 ]; then
+              echo "::error::Rollback ran but the health check still fails. Manual intervention required."
+              exit 0
+            fi
+            sleep 5
+          done

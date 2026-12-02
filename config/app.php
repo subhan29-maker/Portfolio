@@ -136,4 +136,19 @@ return [
         'store' => env('APP_MAINTENANCE_STORE', 'database'),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Release marker
+    |--------------------------------------------------------------------------
+    |
+    | Set by scripts/deploy/release.sh on the production server. The health
+    | endpoint falls back to these values when storage/app/release.json is
+    | missing (for example on a local development checkout).
+    |
+    */
+
+    'release_commit' => env('APP_RELEASE_COMMIT'),
+
+    'release_branch' => env('APP_RELEASE_BRANCH', 'actual-portfolio'),
+
 ];

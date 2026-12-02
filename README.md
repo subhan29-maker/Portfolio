@@ -138,10 +138,19 @@ they still match the starter content (or you pass `--update`).
 php artisan test
 ```
 
-- **96 tests, 463 assertions — all green**
 - Tests run against an **in-memory SQLite database** (`phpunit.xml` sets
   `DB_DATABASE=:memory:`), so they can never touch your real data
 - Code style: `php vendor/bin/pint`
+
+## Deployment
+
+Content is published by saving in `/admin` — no deployment involved. Code
+changes ship by pushing `actual-portfolio`: GitHub Actions runs the tests and
+the Vite build, then `scripts/deploy/release.sh` deploys over SSH to Hostinger,
+checks the live commit through `/health`, and rolls back automatically on
+failure. Setup, required secrets and manual rollback are in
+[`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md); the owner-facing guide is
+[`PUBLISHING.md`](PUBLISHING.md).
 
 ## Database backup & restore
 

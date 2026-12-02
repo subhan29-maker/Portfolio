@@ -38,6 +38,16 @@ return [
             'report' => false,
         ],
 
+        // Release marker written by scripts/deploy/release.sh. It lives at
+        // storage/app/release.json, outside the private and public roots, so
+        // /health can read the deployed commit on the next request.
+        'release' => [
+            'driver' => 'local',
+            'root' => storage_path('app'),
+            'throw' => false,
+            'report' => false,
+        ],
+
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),

@@ -1,0 +1,55 @@
+name: Continuous integration
+
+# Runs the same checks the deploy workflow requires, but on branches and pull
+# requests that must never touch production.
+
+on:
+  push:
+    branches-ignore: [actual-portfolio]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Tests and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Set up PHP 8.4
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, dom, fileinfo, sqlite3, pdo_sqlite, gd, curl, openssl, tokenizer, xml, ctype, json
+          coverage: none
+
+      - name: Prepare the test environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate --ansi
+
+      - name: Install Composer dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Run the test suite
+        run: php artisan test --compact
+
+      - name: Set up Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Install front-end dependencies
+        run: npm ci
+
+      - name: Build production assets
+        run: npm run build

@@ -5,9 +5,12 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\UpdateProfileRequest;
 use App\Models\Setting;
+use App\Services\MediaLibraryService;
 use App\Services\ProfileImageService;
+use App\Services\StoredProfileImage;
 use App\Support\PortfolioSettings;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -22,6 +25,7 @@ class ProfileController extends Controller
     public function __construct(
         private PortfolioSettings $settings,
         private ProfileImageService $images,
+        private MediaLibraryService $library,
     ) {}
 
     public function edit(): View
@@ -63,6 +67,7 @@ class ProfileController extends Controller
         try {
             if ($request->hasFile('photo')) {
                 $stored = $this->images->store($request->file('photo'));
+                $this->catalogue($request->file('photo'), $stored, $request);
             }
 
             DB::transaction(function () use ($data, $stored): void {
@@ -88,6 +93,8 @@ class ProfileController extends Controller
             if ($stored !== null) {
                 $this->images->delete($stored->path);
                 $this->images->delete($stored->originalPath);
+                $this->library->forgetPath($stored->path);
+                $this->library->forgetPath($stored->originalPath);
             }
 
             report($exception);
@@ -133,10 +140,31 @@ class ProfileController extends Controller
     }
 
     /**
+     * Register a stored picture and its original in the media library.
+     *
+     * The active file and the untouched original are both browsable assets.
+     * A cutout keeps the original as a separate file; when the original is
+     * also the active picture only one row is created.
+     */
+    private function catalogue(UploadedFile $file, StoredProfileImage $stored, UpdateProfileRequest $request): void
+    {
+        $userId = $request->user()?->id;
+
+        foreach (array_unique([$stored->path, $stored->originalPath]) as $path) {
+            $this->library->recordPath(
+                $path,
+                $file->getClientOriginalName(),
+                $userId,
+            );
+        }
+    }
+
+    /**
      * Delete old profile files without failing the request.
      *
      * The new picture and its original are already active by this point, so a
-     * failed cleanup only leaves an orphaned file behind.
+     * failed cleanup only leaves an orphaned file behind. The library row is
+     * dropped with the file when nothing else references it.
      *
      * @param  array<int, string|null>  $paths
      * @param  array<int, string|null>  $keep
@@ -154,6 +182,7 @@ class ProfileController extends Controller
 
             try {
                 $this->images->delete($path);
+                $this->library->forgetPath($path);
             } catch (Throwable $exception) {
                 report($exception);
             }

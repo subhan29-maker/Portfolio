@@ -106,6 +106,40 @@ const initPreviews = () => {
 };
 
 /**
+ * Copy a media URL to the clipboard.
+ *
+ * The URL is shown in a prompt when the Clipboard API is unavailable, so the
+ * control still works on older browsers and non-secure contexts.
+ */
+const initMediaCopy = () => {
+    document.querySelectorAll('[data-copy-value]').forEach((button) => {
+        if (!(button instanceof HTMLElement)) {
+            return;
+        }
+
+        button.addEventListener('click', async () => {
+            const value = button.dataset.copyValue ?? '';
+
+            if (value === '') {
+                return;
+            }
+
+            try {
+                await navigator.clipboard.writeText(value);
+
+                const original = button.textContent;
+                button.textContent = 'Copied';
+                window.setTimeout(() => {
+                    button.textContent = original;
+                }, 1600);
+            } catch {
+                window.prompt('Copy this URL:', value);
+            }
+        });
+    });
+};
+
+/**
  * Let a picture-only input act on a form it does not live in, which is how
  * "use the default picture again" is wired to its own small form.
  */
@@ -456,6 +490,7 @@ const boot = () => {
     initSaveForms();
     initNavigation();
     initPreviews();
+    initMediaCopy();
     initSingleFileForms();
     initFileSizeGuards();
 };

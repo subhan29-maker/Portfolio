@@ -29,3 +29,7 @@ Thumbs.db
 # Local AI/development configuration
 /.claude/
 /.mcp.json
+/.deploy-keys/
+
+# Release marker written on the production server
+/storage/app/release.json

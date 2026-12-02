@@ -2,6 +2,7 @@
 
 @php
     $heroChips = array_slice($technologies, 0, 3);
+    $floatingObjects = $floatingItems ?? [];
     $technologyCount = count($technologies);
     $photoIsCutout = (bool) ($profile['photo_is_cutout'] ?? false);
     $primaryLabel = (string) ($profile['hero_primary_label'] ?? '');
@@ -127,11 +128,40 @@
                 @endif
             </figure>
 
-            @foreach ($heroChips as $chipIndex => $chip)
-                <span class="hero__chip hero__chip--{{ ['a', 'b', 'c'][$chipIndex] ?? 'c' }}">
-                    <span class="hero__chip-dot" aria-hidden="true"></span>{{ $chip }}
-                </span>
-            @endforeach
+            @if ($floatingObjects !== [])
+                @foreach ($floatingObjects as $object)
+                    @php
+                        $objectLink = $object['link'] ?? null;
+                        $objectImage = $object['image'] ?? null;
+                    @endphp
+
+                    @if (filled($objectLink))
+                        <a
+                            class="hero__float hero__float--{{ $object['size'] ?? 'md' }} hero__float--{{ $object['animation'] ?? 'float' }}"
+                            style="--float-x: {{ (int) ($object['position_x'] ?? 50) }}%; --float-y: {{ (int) ($object['position_y'] ?? 50) }}%; --float-delay: {{ (int) ($object['animation_delay'] ?? 0) }}ms;"
+                            href="{{ $objectLink }}"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                        >
+                            @include('components.partials.floating-object-content', ['object' => $object, 'objectImage' => $objectImage])
+                        </a>
+                    @else
+                        <span
+                            class="hero__float hero__float--{{ $object['size'] ?? 'md' }} hero__float--{{ $object['animation'] ?? 'float' }}"
+                            style="--float-x: {{ (int) ($object['position_x'] ?? 50) }}%; --float-y: {{ (int) ($object['position_y'] ?? 50) }}%; --float-delay: {{ (int) ($object['animation_delay'] ?? 0) }}ms;"
+                            aria-hidden="true"
+                        >
+                            @include('components.partials.floating-object-content', ['object' => $object, 'objectImage' => $objectImage])
+                        </span>
+                    @endif
+                @endforeach
+            @else
+                @foreach ($heroChips as $chipIndex => $chip)
+                    <span class="hero__chip hero__chip--{{ ['a', 'b', 'c'][$chipIndex] ?? 'c' }}">
+                        <span class="hero__chip-dot" aria-hidden="true"></span>{{ $chip }}
+                    </span>
+                @endforeach
+            @endif
 
             <span class="hero__visual-coordinate" aria-hidden="true">S / {{ str_pad((string) $technologyCount, 2, '0', STR_PAD_LEFT) }}</span>
             @if (filled($profile['role'] ?? null))

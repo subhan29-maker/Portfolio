@@ -6,6 +6,7 @@ use App\Models\Experience;
 use App\Models\NavigationItem;
 use App\Models\Setting;
 use App\Models\SkillCategory;
+use App\Models\Technology;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Throwable;
@@ -29,6 +30,8 @@ class PortfolioContent
     public const EXPERIENCES_SEEDED = 'content_experiences_seeded';
 
     public const NAVIGATION_SEEDED = 'content_navigation_seeded';
+
+    public const TECHNOLOGIES_SEEDED = 'content_technologies_seeded';
 
     /**
      * Hero call-to-action targets. Values are safe tokens rather than free
@@ -114,6 +117,68 @@ class PortfolioContent
         } catch (Throwable) {
             return $this->defaultSkillGroups();
         }
+    }
+
+    /**
+     * The editable technology and skill objects.
+     *
+     * Only visible rows are returned. Until the collection has been seeded or
+     * edited, the original config list is used so a fresh checkout still shows
+     * the same marquees and hero chips.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function technologies(): array
+    {
+        try {
+            if (! Schema::hasTable('technologies')) {
+                return $this->defaultTechnologies();
+            }
+
+            $seeded = Setting::get(self::TECHNOLOGIES_SEEDED) === '1';
+
+            if (! $seeded && Technology::query()->count() === 0) {
+                return $this->defaultTechnologies();
+            }
+
+            return Technology::query()
+                ->enabled()
+                ->ordered()
+                ->get()
+                ->map(fn (Technology $technology): array => $technology->toPublicArray())
+                ->values()
+                ->all();
+        } catch (Throwable) {
+            return $this->defaultTechnologies();
+        }
+    }
+
+    /**
+     * The objects that float around the hero.
+     *
+     * Only explicitly floating rows are returned. When none are configured the
+     * hero keeps its original three decorative chips, so an installation that
+     * has not been edited still looks exactly as designed.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function floatingTechnologies(): array
+    {
+        return array_values(array_filter(
+            $this->technologies(),
+            fn (array $technology): bool => (bool) ($technology['is_floating'] ?? false),
+        ));
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function technologyNames(): array
+    {
+        return array_values(array_filter(array_map(
+            fn (array $technology): string => (string) ($technology['name'] ?? ''),
+            $this->technologies(),
+        )));
     }
 
     /**
@@ -233,12 +298,52 @@ class PortfolioContent
             'skills' => self::SKILLS_SEEDED,
             'experiences' => self::EXPERIENCES_SEEDED,
             'navigation' => self::NAVIGATION_SEEDED,
+            'technologies' => self::TECHNOLOGIES_SEEDED,
             default => null,
         };
 
         if ($key !== null) {
             Setting::put($key, '1');
         }
+    }
+
+    /**
+     * The original config technology list, shaped like an editable object.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function defaultTechnologies(): array
+    {
+        $positions = [[6, 22], [94, 55], [8, 86]];
+        $delays = [0, 1900, 3700];
+
+        return collect((array) config('portfolio.technologies', []))
+            ->values()
+            ->map(function (mixed $name, int $index) use ($positions, $delays): array {
+                $name = (string) $name;
+                $slot = $index % 3;
+
+                return [
+                    'id' => null,
+                    'name' => $name,
+                    'slug' => (string) str($name)->slug(),
+                    'kind' => 'technology',
+                    'description' => '',
+                    'icon' => 'sparkle',
+                    'has_icon' => false,
+                    'image_path' => null,
+                    'image' => null,
+                    'link' => null,
+                    'size' => 'md',
+                    'position_x' => $positions[$slot][0],
+                    'position_y' => $positions[$slot][1],
+                    'animation' => 'float',
+                    'animation_delay' => $delays[$slot],
+                    'is_floating' => false,
+                    'show_in_marquee' => true,
+                ];
+            })
+            ->all();
     }
 
     /**

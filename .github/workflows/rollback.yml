@@ -1,0 +1,75 @@
+name: Roll back production
+
+# Manual escape hatch. Every deploy prints its backup directory in the job log
+# ("Backup: /home/.../storage/deploy-backups/<timestamp>-<sha>"). Paste it here
+# to restore that release.
+
+on:
+  workflow_dispatch:
+    inputs:
+      backup_dir:
+        description: 'Absolute path of the backup directory printed by the failed deploy'
+        required: true
+        type: string
+      with_database:
+        description: 'Also restore the SQLite database (discards content saved after the deploy)'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
+
+jobs:
+  rollback:
+    name: Restore the previous release
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment:
+      name: production
+      url: https://portfoliosub.online
+    env:
+      SITE_URL: https://portfoliosub.online
+      DEPLOY_BRANCH: actual-portfolio
+      DEPLOY_PATH: ${{ vars.DEPLOY_PATH || '/home/u275345403/portfolio-deploy' }}
+      REMOTE_PHP: ${{ vars.REMOTE_PHP || '/opt/alt/php84/usr/bin/php' }}
+      REMOTE_COMPOSER: ${{ vars.REMOTE_COMPOSER || '/usr/local/bin/composer' }}
+      SSH_HOST: ${{ secrets.HOSTINGER_HOST }}
+      SSH_PORT: ${{ secrets.HOSTINGER_PORT }}
+      SSH_USER: ${{ secrets.HOSTINGER_USER }}
+      SSH_KEY: ${{ secrets.HOSTINGER_SSH_KEY }}
+      BACKUP_DIR: ${{ inputs.backup_dir }}
+      WITH_DATABASE: ${{ inputs.with_database }}
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Install the SSH key
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -p "$SSH_PORT" "$SSH_HOST" >> ~/.ssh/known_hosts
+
+      - name: Upload the rollback script
+        run: |
+          ssh -i ~/.ssh/deploy_key -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" "mkdir -p deploy-incoming"
+          scp -i ~/.ssh/deploy_key -P "$SSH_PORT" scripts/deploy/rollback.sh "$SSH_USER@$SSH_HOST:deploy-incoming/"
+
+      - name: Run the rollback
+        run: |
+          set -o pipefail
+          args=""
+          if [ "$WITH_DATABASE" = "true" ]; then args="--with-database"; fi
+          ssh -i ~/.ssh/deploy_key -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" \
+            "DEPLOY_PATH='$DEPLOY_PATH' DEPLOY_BRANCH='$DEPLOY_BRANCH' PHP_BIN='$REMOTE_PHP' COMPOSER_BIN='$REMOTE_COMPOSER' bash deploy-incoming/rollback.sh '$BACKUP_DIR' $args" \
+            2>&1 | tee rollback.log
+
+      - name: Confirm the site answers again
+        run: |
+          curl -fsS --max-time 20 "$SITE_URL/health"
+          curl -fsS -o /dev/null -w 'home=%{http_code}\n' --max-time 20 "$SITE_URL/"

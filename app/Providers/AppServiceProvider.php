@@ -100,6 +100,7 @@ class AppServiceProvider extends ServiceProvider
     {
         try {
             $content = app(PortfolioContent::class);
+            $technologyObjects = $content->technologies();
 
             return [
                 'navigation' => $content->navigation(),
@@ -107,6 +108,12 @@ class AppServiceProvider extends ServiceProvider
                 'experiences' => $content->experiences(),
                 'aboutContent' => $content->about(),
                 'contactContent' => $content->contact(),
+                'technologies' => array_values(array_filter(array_map(
+                    fn (array $technology): string => (string) ($technology['name'] ?? ''),
+                    $technologyObjects,
+                ))),
+                'technologyObjects' => $technologyObjects,
+                'floatingItems' => $content->floatingTechnologies(),
             ];
         } catch (Throwable) {
             return [
@@ -115,6 +122,9 @@ class AppServiceProvider extends ServiceProvider
                 'experiences' => (array) config('portfolio.experience_items', []),
                 'aboutContent' => (array) config('portfolio.content.about', []),
                 'contactContent' => (array) config('portfolio.content.contact', []),
+                'technologies' => (array) config('portfolio.technologies', []),
+                'technologyObjects' => [],
+                'floatingItems' => [],
             ];
         }
     }

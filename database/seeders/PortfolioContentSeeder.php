@@ -7,6 +7,7 @@ use App\Models\NavigationItem;
 use App\Models\Setting;
 use App\Models\Skill;
 use App\Models\SkillCategory;
+use App\Models\Technology;
 use App\Support\PortfolioContent;
 use Illuminate\Database\Seeder;
 
@@ -22,9 +23,50 @@ class PortfolioContentSeeder extends Seeder
     public function run(): void
     {
         $this->seedSkills();
+        $this->seedTechnologies();
         $this->seedExperiences();
         $this->seedNavigation();
         $this->seedPageContent();
+    }
+
+    /**
+     * Copy the flat config technology list into editable objects.
+     *
+     * The first three keep their floating positions so an untouched install
+     * still matches the original hero composition.
+     */
+    private function seedTechnologies(): void
+    {
+        $positions = [[6, 22], [94, 55], [8, 86]];
+        $delays = [0, 1900, 3700];
+
+        foreach ((array) config('portfolio.technologies', []) as $index => $name) {
+            $name = trim((string) $name);
+
+            if ($name === '') {
+                continue;
+            }
+
+            $slot = $index % 3;
+
+            Technology::query()->firstOrCreate(
+                ['name' => $name],
+                [
+                    'kind' => 'technology',
+                    'sort_order' => $index + 1,
+                    'is_enabled' => true,
+                    'show_in_marquee' => true,
+                    'is_floating' => $index < 3,
+                    'size' => 'md',
+                    'position_x' => $positions[$slot][0],
+                    'position_y' => $positions[$slot][1],
+                    'animation' => 'float',
+                    'animation_delay' => $delays[$slot],
+                ],
+            );
+        }
+
+        app(PortfolioContent::class)->markSeeded('technologies');
     }
 
     private function seedSkills(): void

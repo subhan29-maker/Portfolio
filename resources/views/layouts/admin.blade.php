@@ -63,8 +63,16 @@
                     Experience
                 </x-admin.nav-link>
 
+                <x-admin.nav-link :href="route('admin.technologies.index')" icon="zap" :active="request()->routeIs('admin.technologies.*')">
+                    Floating objects
+                </x-admin.nav-link>
+
                 <x-admin.nav-link :href="route('admin.projects.index')" icon="code" :active="request()->routeIs('admin.projects.*')">
                     Projects
+                </x-admin.nav-link>
+
+                <x-admin.nav-link :href="route('admin.media.index')" icon="image" :active="request()->routeIs('admin.media.*')">
+                    Media library
                 </x-admin.nav-link>
 
                 <x-admin.nav-link :href="route('admin.navigation.index')" icon="route" :active="request()->routeIs('admin.navigation.*')">
