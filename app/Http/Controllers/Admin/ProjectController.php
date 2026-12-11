@@ -6,11 +6,13 @@ use App\Enums\ProjectLiveStatus;
 use App\Enums\ProjectStatus;
 use App\Http\Controllers\Admin\Concerns\ReordersRecords;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\PortfolioSectionRequest;
 use App\Http\Requests\ProjectBulkRequest;
 use App\Http\Requests\ProjectRequest;
 use App\Models\Project;
 use App\Services\MediaLibraryService;
 use App\Services\ProjectMediaService;
+use App\Support\PortfolioContent;
 use App\Support\UploadLimit;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -27,6 +29,7 @@ class ProjectController extends Controller
         private ProjectMediaService $media,
         private MediaLibraryService $library,
         private UploadLimit $uploadLimit,
+        private PortfolioContent $content,
     ) {}
 
     /**
@@ -58,7 +61,23 @@ class ProjectController extends Controller
                 ->orderBy('category')
                 ->pluck('category'),
             'nextSortOrder' => $this->nextSortOrder(),
+            'work' => $this->content->work(),
         ]);
+    }
+
+    /**
+     * Save the heading that introduces the selected work on the homepage.
+     */
+    public function updateSection(PortfolioSectionRequest $request): RedirectResponse
+    {
+        $this->content->saveWork([
+            'title' => (string) $request->validated('title'),
+        ]);
+
+        return redirect()
+            ->route('admin.projects.index')
+            ->with('status', 'The portfolio section title was updated.')
+            ->with('saved', true);
     }
 
     public function create(): View

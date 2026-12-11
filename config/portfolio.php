@@ -173,6 +173,10 @@ return [
     */
     'content' => [
 
+        'work' => [
+            'title' => 'Application',
+        ],
+
         'about' => [
             'eyebrow' => 'About',
             'index' => '02',

@@ -106,6 +106,7 @@ class AppServiceProvider extends ServiceProvider
                 'navigation' => $content->navigation(),
                 'skillGroups' => $content->skillGroups(),
                 'experiences' => $content->experiences(),
+                'workContent' => $content->work(),
                 'aboutContent' => $content->about(),
                 'contactContent' => $content->contact(),
                 'technologies' => array_values(array_filter(array_map(
@@ -120,6 +121,7 @@ class AppServiceProvider extends ServiceProvider
                 'navigation' => (array) config('portfolio.navigation', []),
                 'skillGroups' => (array) config('portfolio.skills', []),
                 'experiences' => (array) config('portfolio.experience_items', []),
+                'workContent' => (array) config('portfolio.content.work', []),
                 'aboutContent' => (array) config('portfolio.content.about', []),
                 'contactContent' => (array) config('portfolio.content.contact', []),
                 'technologies' => (array) config('portfolio.technologies', []),

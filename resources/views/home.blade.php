@@ -245,17 +245,27 @@
     </section>
 
     @if ($projects->isNotEmpty())
-        <section class="section work-showcase" id="projects" aria-labelledby="projects-title">
+        <section
+            class="section work-showcase"
+            id="projects"
+            @if (filled($workContent['title'] ?? null))
+                aria-labelledby="projects-title"
+            @else
+                aria-label="Selected work"
+            @endif
+        >
             <div class="container">
                 <div class="section-head">
                     <div class="section-head__copy">
                         <p class="section-tag" data-reveal="up">Selected work</p>
-                        <x-reveal-text
-                            as="h2"
-                            id="projects-title"
-                            class="section-head__title"
-                            text="Applications, not just screenshots."
-                        />
+                        @if (filled($workContent['title'] ?? null))
+                            <x-reveal-text
+                                as="h2"
+                                id="projects-title"
+                                class="section-head__title"
+                                :text="$workContent['title']"
+                            />
+                        @endif
                         <p class="section-head__lead" data-text-reveal>
                             A closer look at what I have been building — the problem, the decisions and the technologies
                             behind each one.

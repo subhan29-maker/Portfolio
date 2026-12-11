@@ -21,6 +21,8 @@ use Throwable;
  */
 class PortfolioContent
 {
+    public const WORK = 'content_work';
+
     public const ABOUT = 'content_about';
 
     public const CONTACT = 'content_contact';
@@ -50,6 +52,11 @@ class PortfolioContent
         'contact-page' => 'Contact page',
     ];
 
+    public function work(): array
+    {
+        return $this->section(self::WORK, (array) config('portfolio.content.work', []));
+    }
+
     public function about(): array
     {
         return $this->section(self::ABOUT, (array) config('portfolio.content.about', []));
@@ -58,6 +65,11 @@ class PortfolioContent
     public function contact(): array
     {
         return $this->section(self::CONTACT, (array) config('portfolio.content.contact', []));
+    }
+
+    public function saveWork(array $content): void
+    {
+        $this->saveSection(self::WORK, $content);
     }
 
     public function saveAbout(array $content): void

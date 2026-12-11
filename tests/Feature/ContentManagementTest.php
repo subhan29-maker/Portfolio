@@ -1495,6 +1495,60 @@ class ContentManagementTest extends TestCase
         $this->get(route('home'))
             ->assertOk()
             ->assertDontSeeText('Selected work')
+            ->assertDontSeeText('Applications, not just screenshots.')
+            ->assertDontSee('id="projects-title"', false);
+    }
+
+    public function test_portfolio_section_title_is_editable_from_the_projects_screen(): void
+    {
+        $admin = $this->admin();
+
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertSeeText('Application')
             ->assertDontSeeText('Applications, not just screenshots.');
+
+        $this->actingAs($admin)
+            ->get(route('admin.projects.index'))
+            ->assertOk()
+            ->assertSeeText('Portfolio Section Title')
+            ->assertSee('name="title"', false)
+            ->assertSee('value="Application"', false);
+
+        $this->actingAs($admin)
+            ->put(route('admin.projects.section.update'), ['title' => 'Chosen builds'])
+            ->assertRedirect(route('admin.projects.index'))
+            ->assertSessionHasNoErrors();
+
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertSeeText('Chosen builds')
+            ->assertDontSeeText('Application');
+
+        $this->actingAs($admin)
+            ->put(route('admin.projects.section.update'), ['title' => 'Application'])
+            ->assertRedirect(route('admin.projects.index'))
+            ->assertSessionHasNoErrors();
+
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertSeeText('Application')
+            ->assertDontSeeText('Chosen builds');
+    }
+
+    public function test_clearing_the_portfolio_section_title_hides_the_heading(): void
+    {
+        $admin = $this->admin();
+
+        $this->actingAs($admin)
+            ->put(route('admin.projects.section.update'), ['title' => ''])
+            ->assertRedirect(route('admin.projects.index'))
+            ->assertSessionHasNoErrors();
+
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertSeeText('Selected work')
+            ->assertDontSee('id="projects-title"', false)
+            ->assertDontSeeText('Application');
     }
 }

@@ -17,6 +17,39 @@
     @endphp
 
     <section class="admin-section">
+        <form method="POST" action="{{ route('admin.projects.section.update') }}" data-save-form>
+            @csrf
+            @method('PUT')
+
+            <div class="admin-card">
+                <div class="admin-card__head">
+                    <div>
+                        <h2 class="admin-card__title">Portfolio section</h2>
+                        <p class="admin-card__meta">
+                            The heading above the selected projects on the homepage. Clear it to hide the heading.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="admin-card__body">
+                    <x-form.input
+                        name="title"
+                        label="Portfolio Section Title"
+                        :value="$work['title'] ?? ''"
+                        placeholder="Application"
+                        hint="Shown above the selected projects when at least one project is published."
+                    />
+                </div>
+            </div>
+
+            <x-admin.save-bar
+                cancel-href="{{ route('admin.projects.index') }}"
+                label="Save section title"
+            />
+        </form>
+    </section>
+
+    <section class="admin-section">
         <form id="projects-bulk-form" method="POST" action="{{ route('admin.projects.bulk') }}" data-save-form>
             @csrf
             @method('PUT')
